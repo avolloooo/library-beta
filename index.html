@@ -8839,9 +8839,26 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
           karena rak itu hanya cocok sebagian; chapter yang tidak ada di rak mana pun ikut rak pemenang (1 seri). */
     function nt(t){return String(t||'').trim().toLowerCase()}
     var ST={};
-    books.forEach(function(b){if(b.isSecret)return;var kk=serOfBook(b);if(!kk)return;(ST[kk]=ST[kk]||{})[nt(b.title)]=1});
+    var STN={};
+    books.forEach(function(b){if(b.isSecret)return;var kk=serOfBook(b);if(!kk)return;(ST[kk]=ST[kk]||{})[nt(b.title)]=1;var nn=evChNo(b.title);if(nn!=null&&(STN[kk]==null||nn>STN[kk]))STN[kk]=nn});
     var TG={};
     I.forEach(function(x){var tk=x.at+'|'+x.cat;(TG[tk]=TG[tk]||[]).push(x)});
+    /* Perangkat pembaca (chapter terjadwal belum ada di perangkat): sebuah chapter yang SUDAH ada di sebuah seri tidak mungkin
+       chapter baru seri itu, dan chapter baru melanjutkan nomor terakhir seri. Dipilih seri tanpa bentrok judul yang nomor
+       terakhirnya paling dekat dengan awal sesi jadwal; bila ada seri yang sama-sama cocok, tidak ditebak. */
+    if(!isAdm)Object.keys(TG).forEach(function(tk){
+      var arr=TG[tk].filter(function(x){return !x.k});if(!arr.length)return;
+      var ns=arr.map(function(x){return evChNo(x.u.title)}).filter(function(n){return n!=null});if(!ns.length)return;
+      var gmin=Math.min.apply(null,ns),best='',bs=1e9,tie=false;
+      Object.keys(ST).forEach(function(k){
+        if(STN[k]==null)return;
+        var conf=0;arr.forEach(function(x){if(ST[k][nt(x.u.title)])conf++});
+        if(conf/arr.length>0.2)return;
+        var d=Math.abs(gmin-(STN[k]+1));
+        if(d<bs){bs=d;best=k;tie=false}else if(d===bs)tie=true;
+      });
+      if(best&&!tie&&bs<=12)arr.forEach(function(x){x.k=best});
+    });
     if(isAdm)Object.keys(TG).forEach(function(tk){
       var arr=TG[tk],res={},pick='';
       arr.forEach(function(x){if(x.k)res[x.k]=1});
@@ -8876,6 +8893,17 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
       g.sub=g.items.length+' chapter dijadwalkan'+(g.range?' \u2022 '+g.range:'');
       return g;
     }).sort(function(a,b){return a.at-b.at});
+  }
+  /* info teknis (sementara, untuk melacak data yang diterima perangkat ini) */
+  function evUpDbgEl(C){
+    var d=document.createElement('details');d.style.cssText='margin-top:14px;font-size:11px;opacity:.85';
+    var sm=document.createElement('summary');sm.textContent='Info teknis (untuk perbaikan)';d.appendChild(sm);
+    var u0=C.upcoming[0]||null,DM=(drvMeta&&drvMeta.books&&typeof drvMeta.books==='object')?drvMeta.books:null,pre=document.createElement('pre');
+    pre.style.cssText='white-space:pre-wrap;word-break:break-all;margin:6px 0';
+    var uid=u0?(u0.id||u0.fileId||u0.driveFileId||''):'',me=DM&&uid?DM[uid]:null,t=[];
+    t.push('rilis mendatang: '+C.upcoming.length+' | data buku Drive: '+(DM?Object.keys(DM).length:'tidak ada')+' | admin: '+(function(){try{return !!admVerified()}catch(e){return false}})());
+    if(u0){t.push('contoh entri: '+JSON.stringify(u0).slice(0,260));t.push('ada di data Drive: '+(me?'ya, field: '+Object.keys(me).join(','):'tidak')+(me&&me.shelf?' | rak: '+me.shelf:''))}
+    pre.textContent=t.join('\n');d.appendChild(pre);return d;
   }
   function evBatchDetail(g){
     var pk=$('evPk'),c=evE('div','ev-pkc');pk.innerHTML='';
@@ -8940,6 +8968,7 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
         t2.appendChild(evE('div','ev-rt',relTxt));r.appendChild(t2);
         r.onclick=function(){evBatchDetail(g)};B.appendChild(r);
       });
+      B.appendChild(evUpDbgEl(C));
     }
   }
   /* ---------- bingkai & navigasi ---------- */
