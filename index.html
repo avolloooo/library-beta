@@ -1271,6 +1271,7 @@ html.ea-pov2 #evBtn,#rmStage2:not([data-off])~#evBtn{display:inline-flex}
     <div class="bk-bd">
       <div class="bk-mu" id="ddNote"></div>
       <label class="fl">Cari Judul<input type="search" id="ddQ" placeholder="mis. nama series / CH 8,5" autocomplete="off"></label>
+      <label class="fl">Filter Seri<select id="ddSer"></select></label>
       <label class="fl">Filter Rak<select id="ddShelf"></select></label>
       <label class="ex-row"><input type="checkbox" id="ddAll"><span class="t">Pilih Semua</span><span class="s" id="ddSum"></span></label>
       <div class="ex-list" id="ddList"></div>
@@ -3703,7 +3704,7 @@ async function withInlineRows(fn){
     try{
       var c=driveCfg();
       if(c.u){
-        var j=await driveJson(driveUrl('action=meta'+(c.f?'&folderId='+encodeURIComponent(c.f):'')));
+        var j=await sRetry(function(){return driveJson(driveUrl('action=meta'+(c.f?'&folderId='+encodeURIComponent(c.f):'')))});
         if(j&&j.meta&&typeof j.meta==='object'){
           if(!drvBusy){drvMeta=j.meta;try{upMerge()}catch(e){}try{synBadge(Object.keys(synPending()).length)}catch(e){}}
           shApplyDrive(j.meta.shelves);
@@ -3713,7 +3714,7 @@ async function withInlineRows(fn){
     shMetaBusy=false;
   }
   window.__shMetaLoad=shMetaLoad;
-  window.addEventListener('online',function(){setTimeout(shMetaLoad,1200)});
+  window.addEventListener('online',function(){setTimeout(function(){evJit().then(shMetaLoad)},1200)});
 
   /* ---------- penyimpanan ---------- */
   function cloudOK(){try{return typeof cloud!=='undefined'&&cloud&&cloud.prof}catch(e){return false}}
@@ -3929,6 +3930,19 @@ async function withInlineRows(fn){
     t=String(t||'').replace(/^data:[^,]*,/,'').replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/');
     var s=atob(t),n=s.length,u=new Uint8Array(n),i;for(i=0;i<n;i++)u[i]=s.charCodeAt(i);return u.buffer;
   }
+  /* anti-lonjakan trafik: jitter acak 0-4 dtk sebelum sinkron otomatis; retry senyap maks 2x (jeda acak 2-5 dtk) bila Apps Script sibuk */
+  function evJit(){return new Promise(function(r){setTimeout(r,Math.floor(Math.random()*4001))})}
+  function sBusyErr(e){var m=String((e&&e.message)||e||'');return !m||/HTTP (408|425|429|5\d\d)|Failed to fetch|NetworkError|Load failed|bukan JSON|busy|too many|many times|quota|timed? ?out|sibuk|Service invoked/i.test(m)}
+  async function sRetry(fn){
+    var n=0;
+    for(;;){
+      try{return await fn()}
+      catch(e){
+        if(n>=2||!sBusyErr(e)||!navigator.onLine)throw e;
+        n++;await new Promise(function(r){setTimeout(r,2000+Math.floor(Math.random()*3001))});
+      }
+    }
+  }
   async function driveJson(url){
     var res=await fetch(url,{redirect:'follow'});
     if(!res.ok)throw new Error('Drive menjawab HTTP '+res.status);
@@ -4005,7 +4019,7 @@ async function withInlineRows(fn){
   var drvBusy=false,drvMeta=null,drvFiles={},drvFilesAt=0;
   async function driveFetchList(){
     var c=driveCfg();
-    var j=admVerified()?await admPost({action:'list'}):await driveJson(driveUrl('action=list'+(c.f?'&folderId='+encodeURIComponent(c.f):'')));
+    var j=await sRetry(function(){return admVerified()?admPost({action:'list'}):driveJson(driveUrl('action=list'+(c.f?'&folderId='+encodeURIComponent(c.f):'')))});
     drvMeta=(j&&!Array.isArray(j)&&j.meta&&typeof j.meta==='object')?j.meta:null;
     try{if(drvMeta)shApplyDrive(drvMeta.shelves)}catch(e){}
     var L0=Array.isArray(j)?j:(j.files||j.items||j.data||[]),adm0=admVerified();
@@ -4159,7 +4173,7 @@ async function withInlineRows(fn){
   $('upCap').onclick=function(){placeOv($('bkAdL'));show($('bkAdL'),true);upCapSync()};
   function adlClose(){show($('bkAdL'),false);upCapSync()}
   $('adlX').onclick=$('adlNo').onclick=adlClose;
-  $('adlAll').addEventListener('change',function(){var on=this.checked;adl.rows.forEach(function(r){if(!r.dis&&!r.have&&r.show!==false)r.cb.checked=on});adlRefresh()});
+  $('adlAll').addEventListener('change',function(){var on=this.checked;adl.rows.forEach(function(r){if(!r.dis&&!r.have&&r.show!==false)r.cb.checked=on});adlRefresh();try{SERK.adl.sync()}catch(e){}});
   /* ---------- Riwayat upload (localStorage + sinkron study_tracker_meta.json) ---------- */
   function upAll(){var o;try{o=JSON.parse(lsGet('bk_up_hist','{}'))}catch(e){o=null}if(!o||typeof o!=='object')o={};if(!o.ed||typeof o.ed!=='object')o.ed={};if(!o.bk||typeof o.bk!=='object')o.bk={};return o}
   function upSave(o){lsSet('bk_up_hist',JSON.stringify(o))}
@@ -4222,6 +4236,101 @@ async function withInlineRows(fn){
       setTimeout(function(){try{$('adcNo').focus()}catch(e){}},30);
     });
   }
+  /* ===== Filter & Pilih Buku per Seri (seragam di semua modal pemilihan buku) =====
+     Seri = rak induk + seluruh rantai rak Connection lanjutannya; buku lepas = "Rak Utama". */
+  (function(){var st=document.createElement('style');st.textContent='.ser-bar{display:flex;gap:6px;align-items:center;margin:6px 0}.ser-sel{flex:1 1 140px;min-width:0}.ser-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 3px;padding:5px 8px;border-radius:8px;background:rgba(127,127,127,.18);font-weight:600;font-size:13px}.ser-hd .ser-pk{padding:4px 10px;font-size:12px;flex:0 0 auto}';document.head.appendChild(st)})();
+  function serInfoShelf(sid){
+    var id=String(sid||MAIN_ID),seen={},SM=(drvMeta&&drvMeta.shelves&&typeof drvMeta.shelves==='object')?drvMeta.shelves:{};
+    while(id&&!seen[id]){
+      seen[id]=1;var ls=shGet(id);
+      if(ls){var r=shRootOf(ls);return r.main?{k:'main',n:'Rak Utama'}:{k:r.id,n:r.name||'Seri'}}
+      if(id===MAIN_ID)break;
+      var e=SM[id];if(!e)break;
+      var pp=String(e.parentId||'');
+      if(!pp||pp===MAIN_ID)return {k:id,n:String(e.name||'Seri')};
+      id=pp;
+    }
+    return {k:'main',n:'Rak Utama'};
+  }
+  function serInfoBook(b){return serInfoShelf(b?shOf(b):MAIN_ID)}
+  function synShelfOf(it){
+    var lb=it.bid?find(it.bid):null;if(lb)return shOf(lb);
+    var e=drvMeta&&drvMeta.books&&drvMeta.books[it.id],f=drvFiles&&drvFiles[it.id];
+    return String((e&&e.shelf)||(f&&f.shelf)||'');
+  }
+  var SERK={};
+  /* konfigurasi tiap modal (dipasang setelah serKit) */
+  function serKit(cfg){
+    var K={cfg:cfg,sel:null,rows:[],G:{},keys:[]};
+    function node(r){return r.node||r.row}
+    function shown(r){var n=node(r);return !!n&&n.style.display!=='none'&&!n.hidden}
+    function can(r){return !r.cb.disabled&&!(cfg.skip&&cfg.skip(r))}
+    function fire(r,v){if(r.cb.checked!==v){r.cb.checked=v;r.cb.dispatchEvent(new Event('change',{bubbles:true}))}}
+    K.act=function(){return K.rows.filter(function(r){return shown(r)&&can(r)})};
+    K.allOn=function(){var a=K.act();return !!a.length&&a.every(function(r){return r.cb.checked})};
+    /* hanya buku yang sedang tampil (sesuai filter seri) yang dicentang / dibatalkan */
+    K.setAll=function(on){K.act().forEach(function(r){fire(r,on)});K.sync()};
+    K.pick=function(k){var a=K.act().filter(function(r){return r.key===k}),on=!(a.length&&a.every(function(r){return r.cb.checked}));a.forEach(function(r){fire(r,on)});K.sync()};
+    K.sync=function(){
+      K.keys.forEach(function(k){
+        var g=K.G[k];if(!g||!g.hd)return;
+        var vs=g.rows.filter(shown),a=vs.filter(can);
+        g.hd.style.display=vs.length?'':'none';g.btn.disabled=!a.length;
+        g.btn.textContent=(a.length&&a.every(function(r){return r.cb.checked}))?'Batal Seri':'Pilih Seri';
+      });
+      var al=cfg.all&&$(cfg.all);
+      if(al){var on=K.allOn();if(al.type==='checkbox')al.checked=on;else{al.textContent=on?'Batal Pilih Semua':'Pilih Semua';al.dataset.on=on?'1':''}}
+    };
+    K.filter=function(){
+      var v=K.sel?K.sel.value:'';
+      K.rows.forEach(function(r){var hide=!!v&&r.key!==v;node(r).style.display=hide?'none':'';if(hide)fire(r,false)});
+      if(cfg.refresh)cfg.refresh();K.sync();
+    };
+    K.build=function(){
+      var L=$(cfg.list);if(!L)return;
+      K.rows=cfg.rows().filter(function(r){return r&&r.cb&&node(r)});
+      var G={},keys=[];
+      K.rows.forEach(function(r){var g=G[r.key];if(!g){g=G[r.key]={k:r.key,n:r.name,rows:[]};keys.push(r.key)}g.rows.push(r)});
+      keys.sort(function(a,b){if(a==='main')return 1;if(b==='main')return -1;return natCmp(G[a].n,G[b].n)});
+      K.G=G;K.keys=keys;
+      Array.prototype.slice.call(L.querySelectorAll('.ser-hd')).forEach(function(h){h.parentNode.removeChild(h)});
+      keys.forEach(function(k){
+        var g=G[k],h=document.createElement('div'),t=document.createElement('span'),b=document.createElement('button');
+        h.className='ser-hd';t.textContent='\uD83D\uDCDA '+g.n+' \u2022 '+g.rows.length+' buku';
+        b.type='button';b.className='bk-btn ser-pk';b.textContent='Pilih Seri';
+        b.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();K.pick(k)});
+        h.appendChild(t);h.appendChild(b);g.hd=h;g.btn=b;L.appendChild(h);
+        g.rows.forEach(function(r){L.appendChild(node(r));if(!r.cb.__serL){r.cb.__serL=1;r.cb.addEventListener('change',K.sync)}});
+      });
+      var sel=K.sel;
+      if(!sel){
+        sel=cfg.sel?$(cfg.sel):null;
+        if(!sel){
+          sel=document.createElement('select');sel.className='ser-sel';sel.setAttribute('aria-label','Filter Seri');
+          var al=cfg.all&&$(cfg.all);
+          if(al&&al.parentNode&&/\bbk-row\b/.test(al.parentNode.className||''))al.parentNode.insertBefore(sel,al.nextSibling);
+          else{var an=al?(al.closest('label')||al):L,bar=document.createElement('div');bar.className='ser-bar';bar.appendChild(sel);an.parentNode.insertBefore(bar,an===L?L:an.nextSibling)}
+          sel.dataset.mine='1';
+        }
+        K.sel=sel;if(!cfg.external)sel.addEventListener('change',K.filter);
+      }
+      var prev=sel.value;sel.innerHTML='';
+      function add(v,t){var o=document.createElement('option');o.value=v;o.textContent=t;sel.appendChild(o)}
+      add('',(sel.dataset.mine?'Filter Seri: ':'')+'Semua Seri ('+K.rows.length+')');
+      keys.forEach(function(k){add(k,G[k].n+' ('+G[k].rows.length+')')});
+      sel.value=(!cfg.reset&&Array.prototype.some.call(sel.options,function(o){return o.value===prev}))?prev:'';
+      if(cfg.external)K.sync();else K.filter();
+    };
+    return K;
+  }
+  SERK.adl=serKit({list:'adlList',sel:'adlSeries',external:true,skip:function(r){return !!r.have},rows:function(){return adl.rows.map(function(r){var i=serInfoBook(r.b);r.key=i.k;r.name=i.n;return r})}});
+  SERK.bd=serKit({list:'bdList',all:'bdAll',refresh:function(){bdRefresh()},rows:function(){return bdRws.map(function(x){var i=serInfoBook(x.b);return {node:x.node,cb:x.cb,key:i.k,name:i.n}})}});
+  SERK.ex=serKit({list:'exList',all:'exAll',refresh:function(){exRefresh()},rows:function(){return exRws.map(function(x){var i=serInfoBook(x.b);return {node:x.node,cb:x.cb,key:i.k,name:i.n}})}});
+  SERK.mv=serKit({list:'mvList',all:'mvAll',refresh:function(){mvRefresh()},rows:function(){return mvRws.map(function(x){var i=serInfoBook(x.b);return {node:x.node,cb:x.cb,key:i.k,name:i.n}})}});
+  SERK.off=serKit({list:'offList',all:'offAll',refresh:function(){offRefresh()},rows:function(){return offRows.map(function(o){var i=serInfoBook(o.b);return {node:o.row,cb:o.cb,key:i.k,name:i.n}})}});
+  SERK.syn=serKit({list:'synList',all:'synAll',refresh:function(){synRefresh()},rows:function(){return synRows.map(function(it){var i=serInfoShelf(synShelfOf(it));return {node:it.row,cb:it.cb,key:i.k,name:i.n}})}});
+  SERK.dd=serKit({list:'ddList',sel:'ddSer',external:true,reset:true,rows:function(){return dd.rows.map(function(r){return {node:r.row,cb:r.cb,key:r.serK,name:r.serN}})}});
+  SERK.agp=serKit({list:'agpList',sel:'agpSer',external:true,reset:true,rows:function(){return agpRows.map(function(r){return {node:r.wrap,cb:r.cb,key:r.sk,name:r.sl}})}});
   function adlFill(rows){
     adl.rows=rows;var box=$('adlList');box.innerHTML='';
     rows.forEach(function(it){
@@ -4233,9 +4342,9 @@ async function withInlineRows(fn){
       row.appendChild(d);row.appendChild(sz);
       if(it.hist){var ui=document.createElement('span');ui.className='upi';ui.textContent=upLine(it.hist);row.appendChild(ui)}
       box.appendChild(row);
-      it.cb=cb;it.row=row;it.root=shParentId(shOf(it.b));it.show=true;cb.addEventListener('change',adlRefresh);
+      it.cb=cb;it.row=row;it.root=serInfoBook(it.b).k;it.show=true;cb.addEventListener('change',adlRefresh);
     });
-    adlSeriesFill();adlFilter(false);
+    SERK.adl.build();adlFilter(false);
   }
   /* Filter seri: satu seri = rak induk + semua rak Connection-nya */
   function adlSeriesFill(){
@@ -4255,6 +4364,7 @@ async function withInlineRows(fn){
       if(!ok)r.cb.checked=false;else if(auto&&v&&!r.dis&&!r.have)r.cb.checked=true;
     });
     $('adlShWrap').hidden=adl.mode!=='books'||!!v;
+    try{SERK.adl.sync()}catch(e){}
     adlRefresh();
   }
   $('adlSeries').addEventListener('change',function(){adlFilter(true)});
@@ -4478,20 +4588,15 @@ async function withInlineRows(fn){
     $('agpBulk').disabled=!c;$('agpBulk').textContent='Cover / Spine Massal'+(c?' ('+c+')':'');
     $('agpAll').textContent=(v.length&&c===v.length)?'☐ Batalkan Semua':'☑ Pilih Semua';$('agpAll').disabled=!v.length;
   }
-  function agpFilterBuild(){
-    var s=$('agpSer'),seen={},opts=[];s.innerHTML='';
-    agpRows.forEach(function(r){if(!seen[r.sk]){seen[r.sk]=1;opts.push([r.sk,r.sl])}});
-    var o=document.createElement('option');o.value='';o.textContent='Semua seri / rak ('+agpRows.length+')';s.appendChild(o);
-    opts.forEach(function(a){var e=document.createElement('option');e.value=a[0];e.textContent=a[1]+' ('+agpRows.filter(function(r){return r.sk===a[0]}).length+')';s.appendChild(e)});
-  }
+  function agpFilterBuild(){SERK.agp.build()}
   $('agpSer').onchange=function(){
     var f=this.value;
     agpRows.forEach(function(r){var hide=!!f&&r.sk!==f;r.wrap.hidden=hide;if(hide)r.cb.checked=false});
-    agpUpd();
+    agpUpd();SERK.agp.sync();
   };
   $('agpAll').onclick=function(){
     var v=agpVis(),all=v.length&&v.every(function(r){return r.cb.checked});
-    v.forEach(function(r){r.cb.checked=!all});agpUpd();
+    v.forEach(function(r){r.cb.checked=!all});agpUpd();SERK.agp.sync();
   };
   function agpPrev(k){
     var T=agpT,sel=agpSel(),b0=sel[0]?sel[0].b:null;if(!b0)return;
@@ -4951,8 +5056,10 @@ async function withInlineRows(fn){
     dd.rows.forEach(function(r){
       var hay=(r.title+' '+r.shLabel).toLowerCase().replace(/,/g,'.'),ok=q.every(function(w){return hay.indexOf(w.replace(/,/g,'.'))>=0});
       if(ok&&sh)ok=sh==='_none'?!r.shelf:r.shelf===sh;
+      var sv=$('ddSer').value;if(ok&&sv)ok=r.serK===sv;
       r.show=ok;r.row.style.display=ok?'':'none';if(!ok)r.cb.checked=false;
     });
+    try{SERK.dd.sync()}catch(e){}
     ddRefresh();
   }
   function ddFillShelves(){
@@ -4984,7 +5091,7 @@ async function withInlineRows(fn){
         });
       }
     }catch(e){$('ddMsg').textContent='Gagal memuat dari Drive: '+((e&&e.message)||'error');return}
-    rows.forEach(function(r){r.shelf=(r.shelf&&shGet(r.shelf))?r.shelf:'';r.shLabel=r.shelf?shLabel(r.shelf):'Tanpa rak'});
+    rows.forEach(function(r){var si=serInfoShelf(r.shelf||(r.local&&shOf(r.local))||'');r.serK=si.k;r.serN=si.n;r.shelf=(r.shelf&&shGet(r.shelf))?r.shelf:'';r.shLabel=r.shelf?shLabel(r.shelf):'Tanpa rak'});
     rows.sort(function(a,b){return natCmp(a.shLabel,b.shLabel)||natCmp(a.title,b.title)});
     rows.forEach(function(r){
       var row=document.createElement('label'),cb=document.createElement('input'),t=document.createElement('span'),d=document.createElement('span'),sz=document.createElement('span'),parts=[];
@@ -4997,18 +5104,18 @@ async function withInlineRows(fn){
       r.cb=cb;r.row=row;r.show=true;cb.addEventListener('change',ddRefresh);dd.rows.push(r);
     });
     $('ddMsg').textContent=rows.length?'':(ed?'Tidak ada editan di Drive.':'Tidak ada buku di Drive.');
-    ddFillShelves();ddFilter();
+    SERK.dd.build();ddFillShelves();ddFilter();
   }
   $('adlDrv').onclick=function(){
     if(adl.busy)return;dd.mode=adl.mode;dd.busy=false;
     $('ddT').textContent=dd.mode==='edits'?'Hapus Editan dari Drive':'Hapus Buku dari Drive';
     $('ddNote').textContent=dd.mode==='edits'?'Semua editan yang ada di Drive. Yang dihapus hanya di cloud; editan di perangkat ini tetap aman.':'Semua buku yang ada di Drive (live & terjadwal), termasuk yang tidak ada di rak lokal. Yang dihapus hanya di Drive (Trash); buku & progres baca lokal tetap aman.';
-    $('ddQ').value='';$('ddShelf').innerHTML='';placeOv($('bkDD'));show($('bkDD'),true);ddLoad();
+    $('ddQ').value='';$('ddShelf').innerHTML='';$('ddSer').innerHTML='';placeOv($('bkDD'));show($('bkDD'),true);ddLoad();
   };
   function ddClose(){if(dd.busy)return;show($('bkDD'),false)}
   $('ddX').onclick=$('ddNo').onclick=ddClose;
-  $('ddAll').addEventListener('change',function(){var on=this.checked;dd.rows.forEach(function(r){r.cb.checked=on&&r.show});ddRefresh()});
-  $('ddQ').addEventListener('input',ddFilter);$('ddShelf').addEventListener('change',ddFilter);
+  $('ddAll').addEventListener('change',function(){var on=this.checked;dd.rows.forEach(function(r){r.cb.checked=on&&r.show});ddRefresh();try{SERK.dd.sync()}catch(e){}});
+  $('ddQ').addEventListener('input',ddFilter);$('ddShelf').addEventListener('change',ddFilter);$('ddSer').addEventListener('change',ddFilter);
   $('ddGo').onclick=async function(){
     if(dd.busy)return;var sel=dd.rows.filter(function(r){return r.show&&r.cb.checked});if(!sel.length)return;
     var ed=dd.mode==='edits';
@@ -5332,13 +5439,12 @@ async function withInlineRows(fn){
     $('synAll').disabled=synBusy||!nw.length;
     $('synAll').checked=!!nw.length&&sel.length===nw.length;
     $('synGo').disabled=synBusy||!sel.length;
+    try{SERK.syn.sync()}catch(e){}
     synRows.forEach(function(r){if(r.ub)r.ub.disabled=synBusy});
   }
   function synClose(){if(synBusy)return;synList=null;show($('bkSyn'),false)}
   $('synX').onclick=$('synCancel').onclick=synClose;
-  $('synAll').addEventListener('change',function(){
-    var on=this.checked;synRows.forEach(function(r){if(synCan(r)){synSel[r.id]=on;r.cb.checked=on}});synRefresh();
-  });
+  $('synAll').addEventListener('change',function(){SERK.syn.setAll(this.checked)});
   /* gambar ulang daftar + banner + badge dari synItems dan meta Drive terbaru */
   function synDraw(){
     var pend=synPending(),keys=Object.keys(pend),tot=0,unk=0;
@@ -5365,10 +5471,10 @@ async function withInlineRows(fn){
         ub.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();synOne(it)});
         row.appendChild(ub);
       }
-      box.appendChild(row);it.cb=cb;synRows.push(it);
+      box.appendChild(row);it.cb=cb;it.row=row;synRows.push(it);
       cb.addEventListener('change',function(){synSel[it.id]=cb.checked;synRefresh()});
     });
-    synBadge(keys.length);synRefresh();
+    SERK.syn.build();synBadge(keys.length);synRefresh();
   }
   async function synOne(it){
     if(synBusy||!it.bid)return;
@@ -5508,6 +5614,7 @@ async function withInlineRows(fn){
     $('offAll').disabled=offBusy||!pick.length;
     $('offAll').checked=!!pick.length&&sel.length===pick.length;
     $('offGo').disabled=offBusy||!sel.length;
+    try{SERK.off.sync()}catch(e){}
   }
   async function offOpen(){
     var L=books.filter(function(b){return b.driveFileId});
@@ -5522,15 +5629,12 @@ async function withInlineRows(fn){
       var o={b:b,cb:cb,st:st,row:row,cached:c};offRows.push(o);
       (function(o){cb.addEventListener('change',function(){offSel[o.b.id]=cb.checked;offRefresh()})})(o);
     }
-    offRefresh();placeOv($('bkOff'));show($('bkOff'),true);
+    SERK.off.build();offRefresh();placeOv($('bkOff'));show($('bkOff'),true);
   }
   function offClose(){if(offBusy)return;show($('bkOff'),false)}
   $('zbOffline').addEventListener('click',offOpen);
   $('offX').onclick=offClose;$('offCancel').onclick=offClose;
-  $('offAll').addEventListener('change',function(){
-    var on=this.checked;
-    offRows.forEach(function(o){if(!o.cached){offSel[o.b.id]=on;o.cb.checked=on}});offRefresh();
-  });
+  $('offAll').addEventListener('change',function(){SERK.off.setAll(this.checked)});
   $('offGo').onclick=async function(){
     if(offBusy)return;
     var todo=offRows.filter(function(o){return !o.cached&&offSel[o.b.id]});if(!todo.length)return;
@@ -5623,35 +5727,32 @@ async function withInlineRows(fn){
   }
 
   /* --- modal ekspor --- */
-  var bdSel={},bdBusy=false,bdArm=false;
+  var bdSel={},bdBusy=false,bdArm=false,bdRws=[];
   function bdRefresh(){
     var ok=books.filter(function(b){return !b.lock}),n=ok.filter(function(b){return bdSel[b.id]}).length;
     $('bdSum').textContent=n+' dipilih';
     $('bdGo').disabled=bdBusy||!n;
     $('bdGo').textContent=bdArm?'Yakin? Hapus '+n+' buku':'Hapus';
     $('bdAll').dataset.on=(ok.length&&n===ok.length)?'1':'';$('bdAll').textContent=(ok.length&&n===ok.length)?'Batal Pilih Semua':'Pilih Semua';
+    try{SERK.bd.sync()}catch(e){}
   }
   function bdOpen(){
     if(!books.length){toast('Rak masih kosong.');return}
-    bdSel={};bdBusy=false;bdArm=false;$('bdMsg').textContent='';
+    bdSel={};bdBusy=false;bdArm=false;bdRws=[];$('bdMsg').textContent='';
     var L=$('bdList');L.innerHTML='';
     books.forEach(function(b){
       var row=document.createElement('label'),cb=document.createElement('input'),t=document.createElement('span');
       row.className='ex-row';cb.type='checkbox';t.className='t';t.textContent=(b.lock?'\uD83D\uDD12 ':'')+(b.title||'(tanpa judul)');
       if(b.lock){cb.disabled=true;row.style.opacity='.55'}
       cb.addEventListener('change',function(){bdSel[b.id]=cb.checked;bdArm=false;bdRefresh()});
-      row.appendChild(cb);row.appendChild(t);L.appendChild(row);
+      row.appendChild(cb);row.appendChild(t);L.appendChild(row);bdRws.push({node:row,cb:cb,b:b});
     });
-    bdRefresh();placeOv($('bkBulk'));show($('bkBulk'),true);
+    SERK.bd.build();bdRefresh();placeOv($('bkBulk'));show($('bkBulk'),true);
   }
   function bdClose(){if(bdBusy)return;show($('bkBulk'),false)}
   $('zbDel').addEventListener('click',bdOpen);
   $('bdX').onclick=bdClose;$('bdCancel').onclick=bdClose;
-  $('bdAll').onclick=function(){
-    var ok=books.filter(function(b){return !b.lock}),all=ok.length&&ok.every(function(b){return bdSel[b.id]});
-    ok.forEach(function(b){bdSel[b.id]=!all});
-    Array.prototype.forEach.call($('bdList').querySelectorAll('input'),function(c){if(!c.disabled)c.checked=!all});bdArm=false;bdRefresh();
-  };
+  $('bdAll').onclick=function(){SERK.bd.setAll(!SERK.bd.allOn())};
   $('bdGo').onclick=async function(){
     if(bdBusy)return;
     var ids=books.filter(function(b){return !b.lock&&bdSel[b.id]}).map(function(b){return b.id});
@@ -5665,34 +5766,31 @@ async function withInlineRows(fn){
     bdBusy=false;bdArm=false;show($('bkBulk'),false);
     toast(ids.length+' buku dihapus'+(bad?' ('+bad+' sebagian gagal dibersihkan)':'.'));
   };
-  var exSel={},exEst={},exBusy=false;
+  var exSel={},exEst={},exBusy=false,exRws=[];
   function exRefresh(){
     var ids=books.filter(function(b){return exSel[b.id]}),tot=0;ids.forEach(function(b){tot+=exEst[b.id]||0});
     $('exSum').textContent=ids.length+' dipilih'+(ids.length?' · ≈ '+fmtSize(tot):'');
     $('exGo').disabled=exBusy||!ids.length;
     $('exAll').dataset.on=(books.length&&ids.length===books.length)?'1':'';$('exAll').textContent=(books.length&&ids.length===books.length)?'Batal Pilih Semua':'Pilih Semua';
+    try{SERK.ex.sync()}catch(e){}
   }
   function exOpen(){
     if(!books.length){toast('Rak masih kosong.');return}
-    exSel={};exEst={};exBusy=false;$('exMsg').textContent='';
+    exSel={};exEst={};exBusy=false;exRws=[];$('exMsg').textContent='';
     var L=$('exList');L.innerHTML='';
     books.forEach(function(b){
       var row=document.createElement('label'),cb=document.createElement('input'),t=document.createElement('span'),sz=document.createElement('span');
       row.className='ex-row';cb.type='checkbox';t.className='t';t.textContent=b.title||'(tanpa judul)';sz.className='s';sz.textContent='…';
       cb.addEventListener('change',function(){exSel[b.id]=cb.checked;exRefresh()});
-      row.appendChild(cb);row.appendChild(t);row.appendChild(sz);L.appendChild(row);
+      row.appendChild(cb);row.appendChild(t);row.appendChild(sz);L.appendChild(row);exRws.push({node:row,cb:cb,b:b});
       bookEst(b.id).then(function(n){exEst[b.id]=n;sz.textContent='≈ '+fmtSize(n);exRefresh()});
     });
-    exRefresh();placeOv($('bkExp'));show($('bkExp'),true);
+    SERK.ex.build();exRefresh();placeOv($('bkExp'));show($('bkExp'),true);
   }
   function exClose(){if(exBusy)return;show($('bkExp'),false)}
   $('zbExp').addEventListener('click',exOpen);
   $('exX').onclick=exClose;$('exCancel').onclick=exClose;
-  $('exAll').onclick=function(){
-    var all=books.length&&books.every(function(b){return exSel[b.id]});
-    books.forEach(function(b){exSel[b.id]=!all});
-    Array.prototype.forEach.call($('exList').querySelectorAll('input'),function(c){c.checked=!all});exRefresh();
-  };
+  $('exAll').onclick=function(){SERK.ex.setAll(!SERK.ex.allOn())};
   $('exGo').onclick=async function(){
     if(exBusy)return;
     var ids=books.filter(function(b){return exSel[b.id]}).map(function(b){return b.id});
@@ -5722,7 +5820,7 @@ async function withInlineRows(fn){
   $('exTabI').onclick=function(){if(exBusy)return;show($('bkExp'),false);imOpen()};
   $('imTabE').onclick=function(){if(imBusy)return;if(!books.length){toast('Rak masih kosong.');return}imClose();exOpen()};
   /* --- pindahkan buku ke rak lain (semua user, tanpa PIN; hanya data lokal + entri meta) --- */
-  var mvSel={},mvBusy=false,mvFrom=MAIN_ID,mvOrd=[],mvDirty=false;
+  var mvSel={},mvBusy=false,mvFrom=MAIN_ID,mvOrd=[],mvDirty=false,mvRws=[];
   function mvBooks(){return shBooks(mvFrom).filter(function(b){return !b.isSecret})}
   function mvDestOk(){var d=$('mvDest').value;return d&&d!==mvFrom?d:''}
   function mvRefresh(){
@@ -5732,6 +5830,7 @@ async function withInlineRows(fn){
     $('mvSave').disabled=mvBusy||!mvDirty;
     $('mvSort').disabled=mvBusy||mvOrd.length<2;
     $('mvAll').textContent=(L.length&&n===L.length)?'Batal Pilih Semua':'Pilih Semua';
+    try{SERK.mv.sync()}catch(e){}
   }
   function mvMark(){mvDirty=true;$('mvMsg').textContent='Urutan berubah. Klik "Simpan Urutan" untuk menyimpan.'}
   function mvMoveRow(i,d){
@@ -5739,7 +5838,7 @@ async function withInlineRows(fn){
     var t=mvOrd[i];mvOrd[i]=mvOrd[j];mvOrd[j]=t;mvMark();mvRender();
   }
   function mvRender(){
-    var box=$('mvList');box.innerHTML='';
+    var box=$('mvList');box.innerHTML='';mvRws=[];
     mvOrd.forEach(function(b,i){
       var row=document.createElement('label'),cb=document.createElement('input'),no=document.createElement('span'),t=document.createElement('span'),up=document.createElement('button'),dn=document.createElement('button');
       row.className='ex-row';cb.type='checkbox';cb.checked=!!mvSel[b.id];no.className='mvn';no.textContent=(i+1)+'.';
@@ -5749,9 +5848,9 @@ async function withInlineRows(fn){
       dn.type='button';dn.className='mvb';dn.textContent='\u25BC';dn.setAttribute('aria-label','Turunkan 1 posisi');dn.disabled=i===mvOrd.length-1;
       up.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();mvMoveRow(i,-1)});
       dn.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();mvMoveRow(i,1)});
-      row.appendChild(cb);row.appendChild(no);row.appendChild(t);row.appendChild(up);row.appendChild(dn);box.appendChild(row);
+      row.appendChild(cb);row.appendChild(no);row.appendChild(t);row.appendChild(up);row.appendChild(dn);box.appendChild(row);mvRws.push({node:row,cb:cb,b:b});
     });
-    mvRefresh();
+    SERK.mv.build();mvRefresh();
   }
   function mvOpen(){
     mvFrom=curShelf;mvSel={};mvBusy=false;mvDirty=false;$('mvMsg').textContent='';
@@ -5766,11 +5865,7 @@ async function withInlineRows(fn){
   function mvClose(){if(mvBusy)return;show($('bkMv'),false)}
   $('zbMove').addEventListener('click',mvOpen);
   $('mvX').onclick=mvClose;$('mvCancel').onclick=mvClose;$('mvDest').addEventListener('change',mvRefresh);
-  $('mvAll').onclick=function(){
-    var L=mvBooks(),all=L.length&&L.every(function(b){return mvSel[b.id]});
-    L.forEach(function(b){mvSel[b.id]=!all});
-    Array.prototype.forEach.call($('mvList').querySelectorAll('input'),function(c){c.checked=!all});mvRefresh();
-  };
+  $('mvAll').onclick=function(){SERK.mv.setAll(!SERK.mv.allOn())};
   $('mvSort').onclick=function(){
     if(mvBusy||mvOrd.length<2)return;
     mvOrd.sort(function(a,b){return natCmp(a.title||'',b.title||'')});
@@ -8368,7 +8463,7 @@ async function withInlineRows(fn){
   buildRows();
   openBDB().then(function(d){DBB=d;return localMeta()}).then(function(ls){
     if(!books.length&&ls.length)setBooks(ls.filter(function(x){return x&&x.id}).map(norm));
-    setTimeout(shMetaLoad,900);waitCloud();setTimeout(function(){if(window.__autoDrive)window.__autoDrive()},3500);setTimeout(function(){if(window.__bgCheck)window.__bgCheck()},9000);
+    setTimeout(function(){evJit().then(shMetaLoad)},900);waitCloud();setTimeout(function(){if(window.__autoDrive)window.__autoDrive()},3500);setTimeout(function(){if(window.__bgCheck)window.__bgCheck()},9000);
   });
   /* ================= EVENT HUB (Halaman Event, POV 2) =================
      Siklus sinkron 1 jam: PULL (GET action=meta&community=1) maks 1x/jam (+Refresh manual cooldown 10 mnt);
@@ -8523,7 +8618,8 @@ async function withInlineRows(fn){
     else if(C.t&&now-C.t<EV_HOUR)return false;
     evPullBusy=true;
     try{
-      var j=admVerified()?await admPost({action:'meta',community:true}):await driveJson(driveUrl('action=meta&community=1'+(c.f?'&folderId='+encodeURIComponent(c.f):'')));
+      if(!manual)await evJit();
+      var j=await sRetry(function(){return admVerified()?admPost({action:'meta',community:true}):driveJson(driveUrl('action=meta&community=1'+(c.f?'&folderId='+encodeURIComponent(c.f):'')))});
       var M=(j&&j.meta)||{},sy=evSynced();
       if(manual&&!force)lsSet('ev_lastmanual',String(now));
       var N={t:now,series:M.seriesInfo||{},ratings:M.ratings||{},comments:M.comments||{},favs:M.favs||{},updates:M.updates||{session:'',at:'',books:[]},upcoming:M.upcoming||[],features:M.features||[],refl:{rat:Object.assign({},sy.rat),fav:Object.assign({},sy.fav)},next:+M.nextRelease||0};
@@ -8561,6 +8657,7 @@ async function withInlineRows(fn){
     ms=+ms||0;if(!(ms>Date.now()))return;
     evRelT=setTimeout(async function(){
       evRelT=0;var sg=evUpSig();
+      await evJit();
       await evPull(true,true);
       try{if(window.__bgCheck)window.__bgCheck()}catch(e){}
       if(!$('evWin').hidden)evRender();
@@ -8719,12 +8816,58 @@ async function withInlineRows(fn){
   }
   /* Offline: buku dari penyimpanan lokal perangkat (bukan dari Drive). Seri terdeteksi dari rak khusus
      atau dari pola judul "<nama> CH/Vol/Bab/Part N" (min. 2 buku); selain itu tampil sebagai buku tunggal. */
+  /* ukuran file buku yang tersimpan di IndexedDB perangkat (id -> byte); dihitung async lalu render ulang bila berubah */
+  var evOffSz=null,evOffAt=0,evOffBusy=false;
+  async function evOffLoad(){
+    if(evOffBusy)return;evOffBusy=true;
+    var m={};
+    try{for(var i=0;i<books.length;i++){var bk=books[i];if(bk.isSecret)continue;var v=await idbGet(bk.id+':file').catch(function(){return null});var z=v&&(v.size||v.byteLength);if(z)m[bk.id]=z}}catch(e){}
+    var chg=evOffSz===null||JSON.stringify(m)!==JSON.stringify(evOffSz);
+    evOffSz=m;evOffAt=Date.now();evOffBusy=false;
+    if(chg&&evTab==='offline'&&!$('evWin').hidden)evRender();
+  }
+  function evOffSzTxt(b){var z=evOffSz&&evOffSz[b.id];return z?fmtSize(z):'-'}
+  function evOffInfo(b){
+    var pk=$('evPk'),c=evE('div','ev-pkc'),cloud=!!b.driveFileId,sh=shGet(shOf(b)),rt=sh&&shRootOf(sh),sz=evOffSz&&evOffSz[b.id];
+    pk.innerHTML='';
+    c.appendChild(evE('div','ev-h',b.title||'Tanpa judul'));
+    var dl=evE('dl','ev-in');
+    [['Rak',sh&&!sh.main?shLabel(sh.id):'Rak Utama'],['Seri',rt&&!rt.main?rt.name:'-'],['Sumber',cloud?'Tersimpan Offline dari Cloud':'File Lokal'],['Ukuran file',sz?fmtSize(sz):'Tidak diketahui']].forEach(function(a){dl.appendChild(evE('dt',null,a[0]));dl.appendChild(evE('dd',null,a[1]))});
+    c.appendChild(dl);
+    c.appendChild(evE('div','ev-mu',cloud?'Hanya menghapus file dari perangkat ini, bukan dari Google Drive/Cloud. Buku bisa diunduh ulang kapan saja dari Perpustakaan Online.':'Buku ini hanya ada di perangkat ini. Menghapus akan menghilangkannya secara permanen dari penyimpanan lokal.'));
+    var ac=evE('div');ac.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:10px';
+    function mk(t,fn,red){var x=evE('button','ev-bn',t);x.type='button';x.onclick=fn;if(red)x.style.cssText='background:#c62828;color:#fff;border-color:#c62828';ac.appendChild(x);return x}
+    function base(){
+      ac.innerHTML='';
+      mk('Buka',function(){pk.hidden=true;evOpenBook(b.id)});
+      mk('Hapus dari Lokal',ask,true);
+      mk('Tutup',function(){pk.hidden=true});
+    }
+    function ask(){
+      ac.innerHTML='';var q=evE('div','ev-mu','Yakin hapus dari perangkat ini?');q.style.width='100%';ac.appendChild(q);
+      mk('Ya, Hapus',async function(){
+        try{
+          if(cloud){
+            await idb('blobs','readwrite',function(os){return os.delete(b.id+':file')});
+            if(imgURL[b.id+':file']){try{URL.revokeObjectURL(imgURL[b.id+':file'])}catch(e){}delete imgURL[b.id+':file']}
+          }else await deleteBook(b.id);
+          toast(cloud?'File offline dihapus dari perangkat. Unduh ulang dari Perpustakaan Online kapan saja.':'Buku dihapus dari perangkat.');
+        }catch(e){toast('Gagal menghapus: '+((e&&e.message)||'error'))}
+        pk.hidden=true;evOffSz=null;evOffAt=0;evRender();
+      },true);
+      mk('Batal',base);
+    }
+    base();c.appendChild(ac);
+    pk.onclick=function(e){if(e.target===pk)pk.hidden=true};
+    pk.appendChild(c);pk.hidden=false;
+  }
   function evLocalGroups(){
     var order={};shOrder().forEach(function(s,i){order[s.id]=i});
     var G={},keys=[];
     function add(k,title,b,forced){var g=G[k];if(!g){g=G[k]={key:k,title:title,books:[],forced:forced};keys.push(k)}g.books.push(b)}
     books.forEach(function(b){
-      if(b.isSecret||b.driveFileId)return;
+      if(b.isSecret)return;
+      if(b.driveFileId&&!(evOffSz&&evOffSz[b.id]>0))return; /* buku Cloud hanya tampil bila filenya tersimpan offline di perangkat */
       var sh=shGet(shOf(b)),r=sh&&shRootOf(sh);
       if(r&&!r.main){add('s_'+r.id,r.name,b,true);return}
       var m=String(b.title||'').match(/^(.*?\S)[\s\-\u2013:_.,]*(?:chapter|chap|ch|volume|vol|bab|jilid|episode|ep|part|#)[\s.]*\d+(?:[.,]\d+)?\b.*$/i),base=m&&m[1].trim();
@@ -8738,13 +8881,17 @@ async function withInlineRows(fn){
   }
   function evLibOffline(B){
     B.appendChild(evE('div','ev-h','Perpustakaan Offline'));
+    if(evOffSz===null||Date.now()-evOffAt>4000)evOffLoad();
     var arr=evLocalGroups(),g0=null;
     if(evSer)arr.forEach(function(g){if(g.key===evSer&&g.series)g0=g});
     if(g0)return evLocalDetail(B,g0);
+    if(evOffSz===null)B.appendChild(evE('div','ev-mu','Menghitung ukuran file…'));
     if(!arr.length){B.appendChild(evE('div','ev-empty','Belum ada buku di penyimpanan lokal perangkat ini.'));return}
     arr.forEach(function(g){
-      if(g.series)evSerRow(B,g,function(){evSer=g.key;evRender()},g.books.length+' chapter','Seri');
-      else{var b=g.books[0];evSerRow(B,g,function(){evOpenBook(b.id)},b.category||'','')}
+      if(g.series){
+        var nc=g.books.filter(function(x){return x.driveFileId}).length,tot=0;g.books.forEach(function(x){tot+=(evOffSz&&evOffSz[x.id])||0});
+        evSerRow(B,g,function(){evSer=g.key;evRender()},g.books.length+' chapter','Seri \u00b7 '+(nc?nc+' Cloud Offline':'')+(nc&&g.books.length-nc?', ':'')+(g.books.length-nc?(g.books.length-nc)+' Lokal':'')+(tot?' \u00b7 '+fmtSize(tot):''));
+      }else{var b=g.books[0];evSerRow(B,g,function(){evOffInfo(b)},b.category||'',(b.driveFileId?'\u2601 Cloud Offline':'Lokal')+' \u00b7 '+evOffSzTxt(b))}
     });
   }
   function evLocalDetail(B,g,pk0,isLocalPub){
@@ -8757,8 +8904,9 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
     dt.appendChild(i);B.appendChild(dt);
     B.appendChild(evE('div','ev-h','Chapter'));
     g.books.forEach(function(b){
-      var row=evE('div','ev-cl'),t=evE('div','ev-bt',b.title||'Tanpa judul'),o=evE('button','ev-bn','Buka');o.type='button';o.onclick=function(){evOpenBook(b.id)};
-      row.appendChild(t);row.appendChild(o);B.appendChild(row);
+      var row=evE('div','ev-cl'),t=evE('div','ev-bt',b.title||'Tanpa judul'),o=evE('button','ev-bn','Buka'),dtb=evE('button','ev-bn','Detail');o.type='button';dtb.type='button';o.onclick=function(){evOpenBook(b.id)};dtb.onclick=function(){evOffInfo(b)};
+      t.appendChild(evE('span','ev-bdg',(b.driveFileId?'Cloud Offline':'Lokal')+' \u00b7 '+evOffSzTxt(b)));
+      row.appendChild(t);row.appendChild(dtb);row.appendChild(o);B.appendChild(row);
     });
   }
   function evSeriesDetail(B,g){
@@ -9164,16 +9312,25 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
       inp.onkeydown=function(e){if(e.key==='Enter')fin();else if(e.key==='Escape'){inp.value=evUname();fin()}};inp.onblur=fin;
     };
     $('evUnW').appendChild(ub);
-    var rf=$('evRf');rf.innerHTML='';rf.appendChild(renderImgOrFallback('iconUpdate',EV_ICON.refresh));rf.appendChild(document.createTextNode(' Segarkan'));rf.querySelector('.ev-ic').style.cssText='width:14px;height:14px';
+    var rf=$('evRf'),RF_CD=12000,rfTick=0,rfBusy=false;
+    function rfLabel(){rf.innerHTML='';rf.appendChild(renderImgOrFallback('iconUpdate',EV_ICON.refresh));rf.appendChild(document.createTextNode(' Segarkan'));rf.querySelector('.ev-ic').style.cssText='width:14px;height:14px'}
+    function rfCool(until){
+      rf.disabled=true;clearInterval(rfTick);
+      function t(){var sec=Math.ceil((until-Date.now())/1000);if(sec<=0){clearInterval(rfTick);rf.disabled=false;rfLabel();return}rf.textContent='Tunggu '+sec+'d...'}
+      t();rfTick=setInterval(t,250);
+    }
+    rfLabel();
+    var rf0=+lsGet('ev_lastmanual','0')||0;if(Date.now()-rf0<RF_CD)rfCool(rf0+RF_CD);
     rf.onclick=async function(){
+      if(rfBusy)return;
       var lastRf=+lsGet('ev_lastmanual','0')||0;
-      if(Date.now()-lastRf<5000){return}
+      if(Date.now()-lastRf<RF_CD){rfCool(lastRf+RF_CD);return}
       if(!navigator.onLine){toast('Tidak ada koneksi.');return}
-      rf.disabled=true;lsSet('ev_lastmanual',String(Date.now()));
+      rfBusy=true;lsSet('ev_lastmanual',String(Date.now()));rfCool(Date.now()+RF_CD);
       var ok=false;
       try{drvFilesAt=0;await Promise.all([driveFetchList().catch(function(){}),shMetaLoad().catch(function(){})])}catch(e){}
       try{ok=await evPull(true,true)}catch(e){}
-      rf.disabled=false;toast(ok?'Data diperbarui dari server.':'Gagal memperbarui data.');evRender();
+      rfBusy=false;toast(ok?'Data diperbarui dari server.':'Gagal memperbarui data.');evRender();
     };
     var b=$('evBtn');b.appendChild(renderImgOrFallback('btnEvent',EV_ICON.event));b.appendChild(evE('b',null,'Event'));
     b.onclick=evOpen;
