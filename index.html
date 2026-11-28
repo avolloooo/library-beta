@@ -8795,6 +8795,16 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
       if(k){if(t&&!KT[k])KT[k]=t;if(!KC[k])KC[k]=bk}
       return k;
     }
+    var isAdm=false;try{isAdm=!!admVerified()}catch(e){}
+    /* rak (dari data Drive) -> seri, dipelajari dari buku yang sudah rilis & ada di perangkat. Dipakai untuk chapter terjadwal
+       yang belum ada di perangkat pembaca. Rak Utama tidak dipetakan (tiap buku di sana seri sendiri). */
+    var SHK={},DM=(drvMeta&&drvMeta.books&&typeof drvMeta.books==='object')?drvMeta.books:{};
+    Object.keys(DM).forEach(function(mk){
+      var me=DM[mk];if(!me||typeof me.shelf!=='string'||!me.shelf||SHK[me.shelf])return;
+      var sx=shGet(me.shelf),rx=sx&&shRootOf(sx);if(rx&&rx.main)return;
+      var lb2=null;books.forEach(function(b){if(!b.isSecret&&(b.driveFileId===mk||b.id===mk))lb2=b});
+      if(!lb2)return;var kk=serOfBook(lb2);if(kk)SHK[me.shelf]=kk;
+    });
     var I=L.map(function(u){
       var uid=u.id||u.fileId||u.driveFileId||'',ttl=String(u.title||'').trim().toLowerCase(),lb=null,cands={};
       books.forEach(function(b){
@@ -8810,9 +8820,18 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
       /* 3) kunci / nama seri dari server */
       if(!k&&u.seriesKey)k=String(u.seriesKey);
       if(!k&&u.series){k='x:'+u.series;KT[k]=String(u.series)}
-      /* 4) judul cocok ke tepat satu seri */
+      /* 3b) rak chapter ini menurut data Drive (berlaku juga untuk pembaca yang belum punya bukunya) */
+      var me=DM[uid]||DM[u.id]||null;
+      if(!k&&me&&typeof me.shelf==='string'&&me.shelf){
+        k=SHK[me.shelf]||'';
+        if(!k){var shx=shGet(me.shelf),rx=shx&&shRootOf(shx);
+          if(rx&&!rx.main){k=evSKey(rx.id);if(!KT[k])KT[k]=rx.name}
+          else if(!shx)k='sh:'+me.shelf.slice(0,50)}
+      }
+      /* 4) judul cocok ke tepat satu seri. Hanya di perangkat admin: di perangkat pembaca chapter terjadwal belum ada,
+            jadi judul yang sama di seri lain (mis. "CH 11") akan menyesatkan */
       var ck=Object.keys(cands);
-      if(!k&&ck.length===1)k=ck[0];
+      if(!k&&isAdm&&ck.length===1)k=ck[0];
       return {u:u,lb:lb,k:k,cands:ck,at:+u.at||Date.parse(u.date)||0,cat:u.category||''};
     });
     /* 5) lihat RAK tempat buku-buku itu berada, bukan namanya: satu sesi jadwal (waktu & kategori sama) dicocokkan ke rak lokal
@@ -8823,7 +8842,7 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
     books.forEach(function(b){if(b.isSecret)return;var kk=serOfBook(b);if(!kk)return;(ST[kk]=ST[kk]||{})[nt(b.title)]=1});
     var TG={};
     I.forEach(function(x){var tk=x.at+'|'+x.cat;(TG[tk]=TG[tk]||[]).push(x)});
-    Object.keys(TG).forEach(function(tk){
+    if(isAdm)Object.keys(TG).forEach(function(tk){
       var arr=TG[tk],res={},pick='';
       arr.forEach(function(x){if(x.k)res[x.k]=1});
       var rk=Object.keys(res);
