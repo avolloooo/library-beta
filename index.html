@@ -4967,6 +4967,14 @@ async function withInlineRows(fn){
       var tg0={},seenP={};sel.forEach(function(r){tg0[serMode?shOf(r.b):tshId]=1});
       shOrder().forEach(function(s0){if(!tg0[s0.id])return;shChain(s0.id).forEach(function(c0){if(!c0.main&&!c0.pub&&!seenP[c0.id]){seenP[c0.id]=1;pubList.push(c0)}})});
       var sh0=shGet(serMode?shOf(sel[0].b):tshId),rt0=sh0&&shRootOf(sh0);serK=rt0&&!rt0.main?evSKey(rt0.id):'';
+      /* pengaman: buku yang SUDAH terbit di Drive, bila ikut dijadwalkan, akan diganti & disembunyikan dari pembaca sampai jadwalnya */
+      if(relAt){
+        var ex=sel.filter(function(r){return r.b&&r.b.driveFileId}).length;
+        if(ex){
+          var okx=await adcAsk('Buku yang sudah terbit ikut dijadwalkan','Ada '+ex+' dari '+sel.length+' buku terpilih yang SUDAH ada di Drive. Dengan jadwal rilis '+relFmt(relAt)+', file mereka diganti dan DISEMBUNYIKAN dari pembaca sampai waktu itu. Batalkan, lalu hapus centang buku yang sudah terbit bila ingin tetap tampil.','Tetap lanjutkan','Batal');
+          if(!okx)return;
+        }
+      }
     }
     adl.busy=true;upJob={on:true,i:0,n:sel.length,pct:0};adlRefresh();$('adlMsg').textContent='';var ok=0,fail='',pubN=0,infoN=0;
     try{
@@ -8839,8 +8847,8 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
           karena rak itu hanya cocok sebagian; chapter yang tidak ada di rak mana pun ikut rak pemenang (1 seri). */
     function nt(t){return String(t||'').trim().toLowerCase()}
     var ST={};
-    var STN={};
-    books.forEach(function(b){if(b.isSecret)return;var kk=serOfBook(b);if(!kk)return;(ST[kk]=ST[kk]||{})[nt(b.title)]=1;var nn=evChNo(b.title);if(nn!=null&&(STN[kk]==null||nn>STN[kk]))STN[kk]=nn});
+    var STN={},STM={};
+    books.forEach(function(b){if(b.isSecret)return;var kk=serOfBook(b);if(!kk)return;(ST[kk]=ST[kk]||{})[nt(b.title)]=1;var nn=evChNo(b.title);if(nn!=null){if(STN[kk]==null||nn>STN[kk])STN[kk]=nn;if(STM[kk]==null||nn<STM[kk])STM[kk]=nn}});
     var TG={};
     I.forEach(function(x){var tk=x.at+'|'+x.cat;(TG[tk]=TG[tk]||[]).push(x)});
     /* Perangkat pembaca (chapter terjadwal belum ada di perangkat): sebuah chapter yang SUDAH ada di sebuah seri tidak mungkin
@@ -8849,12 +8857,12 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
     if(!isAdm)Object.keys(TG).forEach(function(tk){
       var arr=TG[tk].filter(function(x){return !x.k});if(!arr.length)return;
       var ns=arr.map(function(x){return evChNo(x.u.title)}).filter(function(n){return n!=null});if(!ns.length)return;
-      var gmin=Math.min.apply(null,ns),best='',bs=1e9,tie=false;
+      var gmin=Math.min.apply(null,ns),gmax=Math.max.apply(null,ns),best='',bs=1e9,tie=false;
       Object.keys(ST).forEach(function(k){
         if(STN[k]==null)return;
         var conf=0;arr.forEach(function(x){if(ST[k][nt(x.u.title)])conf++});
         if(conf/arr.length>0.2)return;
-        var d=Math.abs(gmin-(STN[k]+1));
+        var d=gmax<STM[k]?STM[k]-gmax:(gmin>STN[k]?gmin-STN[k]:0); /* 0 = rentang bertampalan / bersambung */
         if(d<bs){bs=d;best=k;tie=false}else if(d===bs)tie=true;
       });
       if(best&&!tie&&bs<=12)arr.forEach(function(x){x.k=best});
