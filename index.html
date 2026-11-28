@@ -3410,7 +3410,14 @@ async function withInlineRows(fn){
     }
     return {slots:slots,free:free,toMake:toMake,made:made};
   }
-  function shBooks(id){return books.filter(function(b){return shOf(b)===id})}
+  /* buku yang jadwal rilisnya belum tiba: disembunyikan dari pembaca (admin tetap lihat semua) */
+  function bkFuture(b){
+    if(!b||!b.driveFileId)return false;
+    try{if(admVerified())return false}catch(e){}
+    var now=Date.now(),f=(typeof drvFiles==='object'&&drvFiles)?drvFiles[b.driveFileId]:null,m=(typeof drvMeta==='object'&&drvMeta&&drvMeta.books)?drvMeta.books[b.driveFileId]:null;
+    return !!((f&&+f.rel>now)||(m&&+m.releaseAt>now));
+  }
+  function shBooks(id){return books.filter(function(b){return shOf(b)===id&&!bkFuture(b)})}
   function shCount(id){return shBooks(id).length}
   function shTops(){return shAll().filter(function(s){return !shParentOf(s)}).sort(function(x,y){return x.ts-y.ts})}
   function shFillSelect(sel,val){
@@ -3433,7 +3440,7 @@ async function withInlineRows(fn){
     }
     shNavRefresh();
   }
-  function shNavList(keep){var sl=shOrder(),adm=false;try{adm=!!admVerified()}catch(e){}if(adm)return sl;return sl.filter(function(s){return s.main||s.id===keep||shCount(s.id)>0})}
+  function shNavList(keep){var sl=shOrder(),adm=false;try{adm=!!admVerified()}catch(e){}if(adm)return sl;return sl.filter(function(s){return s.main||!s.parent||s.id===keep||shCount(s.id)>0})}
   function shNavRefresh(){
     var b=cur&&find(cur),sid=($('bkView').hidden||!b)?curShelf:shOf(b),sl=shNavList(sid),n=sl.length,i=0;
     sl.forEach(function(s,k){if(s.id===sid)i=k});
@@ -3986,21 +3993,27 @@ async function withInlineRows(fn){
     drvMeta=(j&&!Array.isArray(j)&&j.meta&&typeof j.meta==='object')?j.meta:null;
     try{if(drvMeta)shApplyDrive(drvMeta.shelves)}catch(e){}
     var L0=Array.isArray(j)?j:(j.files||j.items||j.data||[]),adm0=admVerified();
-    try{var DF={};L0.forEach(function(f){f=f||{};var fid=String(f.id||f.fileId||'');if(fid)DF[fid]={shelf:String(f.shelf||''),rel:+f.releaseAt||0,mod:String(f.modifiedTime||f.modified||f.updated||f.lastUpdated||f.createdTime||''),title:String(f.title||f.name||'')}});drvFiles=DF;drvFilesAt=Date.now()}catch(e){}
+    try{var DF={};L0.forEach(function(f){f=f||{};var fid=String(f.id||f.fileId||'');if(fid)DF[fid]={shelf:String(f.shelf||''),rel:+f.releaseAt||0,live:+f.liveAt||0,mod:String(f.modifiedTime||f.modified||f.updated||f.lastUpdated||f.createdTime||''),title:String(f.title||f.name||'')}});drvFiles=DF;drvFilesAt=Date.now()}catch(e){}
     return L0.filter(function(f){return adm0||!(f&&+f.releaseAt>Date.now())}); /* jadwal rilis: sembunyikan sebelum waktunya */
   }
   /* sel: null = tambah semua buku baru (auto-sync); objek {fileId:true} = tambah hanya yang dipilih; pre = daftar Drive yang sudah diambil */
   async function driveSyncCore(sel,pre){
       var list=pre||await driveFetchList();
-      var arr=books.slice(),add=0,upd=0,full=0,stale=0,k=0;
+      var arr=books.slice(),add=0,upd=0,full=0,stale=0,k=0,listIds={};
+      list.forEach(function(f0){var i0=String((f0&&(f0.id||f0.fileId))||'');if(i0)listIds[i0]=1});
+      function nTi(t){return String(t||'').replace(/^\s*\[(novel|komik)\]\s*/i,'').replace(/\.pdf$/i,'').replace(/\s+/g,' ').trim().toLowerCase()}
       for(var i=0;i<list.length;i++){
         var f=list[i]||{},id=String(f.id||f.fileId||''),nm=String(f.name||f.title||''),mime=String(f.mimeType||f.mime||'');
         if(!id||(mime&&!/pdf/i.test(mime)&&!/\.pdf$/i.test(nm)))continue;
         var sz=+f.size||0,mod=String(f.modifiedTime||f.modified||f.updated||f.lastUpdated||'').slice(0,64),at=-1;
         arr.forEach(function(x,n){if(x.driveFileId===id||x.id==='drive_'+id)at=n});
+        if(at<0){ /* cadangan: judul sama + rak sama, dan buku lokal belum terikat / ID lamanya sudah tidak ada di Drive */
+          var tn0=nTi(nm),fsh=(f.shelf&&shGet(String(f.shelf)))?String(f.shelf):'';
+          arr.forEach(function(x,n){if(at>=0||x.isSecret)return;if(x.driveFileId&&listIds[x.driveFileId])return;if(nTi(x.title)===tn0&&(!fsh||shOf(x)===fsh))at=n});
+        }
         if(at>=0){ /* sudah ada: hanya info file; cover, warna, halaman tersembunyi, PIN, bookmark tidak disentuh */
           var ex=arr[at],nb=norm(meta(ex)),chg=false;
-          if(!nb.driveFileId){nb.driveFileId=id;chg=true}
+          if(nb.driveFileId!==id){nb.driveFileId=id;chg=true}
           if(f.shelf&&shGet(String(f.shelf))&&nb.shelf!==String(f.shelf)){nb.shelf=String(f.shelf);chg=true}
           if(!nb.file||nb.file.name!==nm||(sz&&nb.file.size!==sz)){nb.file={name:nm,type:'pdf',size:sz||(nb.file&&nb.file.size)||0};chg=true}
           if(mod&&nb.driveMod!==mod){
@@ -4011,7 +4024,8 @@ async function withInlineRows(fn){
         }else{
           if(sel&&!sel[id])continue;
           var cm=/^\s*\[(novel|komik)\]\s*/i.exec(nm),cat=cm&&cm[1].toLowerCase()==='novel'?'Novel':'Komik';
-          var tsh=(f.shelf&&shGet(String(f.shelf)))?String(f.shelf):MAIN_ID;
+          var msh=(drvMeta&&drvMeta.books&&drvMeta.books[id]&&drvMeta.books[id].shelf)?String(drvMeta.books[id].shelf):'';
+          var tsh=(f.shelf&&shGet(String(f.shelf)))?String(f.shelf):((msh&&shGet(msh))?msh:MAIN_ID);
           if(!shelfFits(arr.concat([{id:'_',shelf:tsh}]))){full++;continue}
           var ti=nm.replace(/^\s*\[(novel|komik)\]\s*/i,'').replace(/\.pdf$/i,'').trim().slice(0,80)||'Tanpa judul';
           var nb2=norm({id:'drive_'+id,shelf:tsh,isSecret:false,title:ti,category:cat,front:{text:ti},spine:{text:ti},back:{text:''},file:{name:nm,type:'pdf',size:sz},driveFileId:id,driveMod:mod,ts:Date.now()+(k++)});
@@ -8350,6 +8364,7 @@ async function withInlineRows(fn){
   function evSeriesMap(){
     var M={},order={};shOrder().forEach(function(s,i){order[s.id]=i});
     books.forEach(function(b){
+      if(bkFuture(b))return;
       var k=evSeriesOf(b);if(!k)return;
       var sh=shGet(shOf(b)),r=sh&&shRootOf(sh),main=!r||r.main;
       var g=M[k]||(M[k]={key:k,title:main?b.title:r.name,books:[]});g.books.push(b);
@@ -8753,13 +8768,13 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
       if(!isFinite(t)&&(+e.releaseAt||(DFk&&DFk.rel)))t=+e.releaseAt||DFk.rel; /* terjadwal: pakai waktu rilisnya */
       if(!isFinite(t)){dbg.push({st:sr.st,title:ttl,at:0,why:'notime'});return}
       if(!e.releaseAt&&DFk&&DFk.rel)e=Object.assign({},e,{releaseAt:DFk.rel});
-      var eff=Math.max(t,+e.releaseAt||0);
+      var eff=Math.max(t,+e.releaseAt||0,(DFk&&DFk.live)||0);
       if(eff>now){dbg.push({st:sr.st,title:ttl,at:eff,why:'future'});return} /* belum rilis -> tab Rilis Mendatang */
       items.push({id:k,title:ttl,series:String(e.series||''),at:eff,day:'',sk:sr.sk,st:sr.st,cb:lb||null,category:e.category||(lb&&lb.category)||''});
     });
     Object.keys(drvFiles).forEach(function(fid){
       if(seen[fid])return;var f=drvFiles[fid],lb=null;books.forEach(function(b){if(!b.isSecret&&(b.driveFileId===fid||b.id==='drive_'+fid))lb=b});
-      var t=Date.parse(f.mod||''),eff=Math.max(isFinite(t)?t:0,f.rel||0);if(!eff||eff>now)return;seen[fid]=1;if(lb){seen[lb.id]=1}
+      var t=Date.parse(f.mod||''),eff=Math.max(isFinite(t)?t:0,f.rel||0,f.live||0);if(!eff||eff>now)return;seen[fid]=1;if(lb){seen[lb.id]=1}
       var sid=String((lb&&shOf(lb))||f.shelf||''),sh=sid&&shGet(sid),r=sh&&shRootOf(sh),sk=(r&&!r.main)?{sk:evSKey(r.id),st:r.name}:{sk:evSKey('b_'+fid),st:f.title};
       items.push({id:fid,title:String(f.title||'').replace(/^\s*\[(novel|komik)\]\s*/i,'').replace(/\.pdf$/i,'').trim(),series:'',at:eff,day:'',sk:sk.sk,st:sk.st,cb:lb||null,category:(lb&&lb.category)||''});
     });
@@ -8769,7 +8784,7 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
     });
     if(!items.length)return null;
     var tmax=0;items.forEach(function(x){if(x.at>tmax)tmax=x.at});
-    items=items.filter(function(x){if(x.at>=tmax-EV_WIN)return true;dbg.push({st:x.st,title:x.title,at:x.at,why:'old'});return false}).sort(function(a,b){return b.at-a.at});
+    items=items.filter(function(x){if(x.at>=tmax-86400000)return true;dbg.push({st:x.st,title:x.title,at:x.at,why:'old'});return false}).sort(function(a,b){return b.at-a.at});
     return {items:items,tmax:tmax,dbg:dbg};
   }
   /* info admin: kenapa sebuah buku tidak tampil di Buku Baru */
@@ -8777,7 +8792,7 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
     var rows={},total=0;
     (D||[]).forEach(function(x){var k=x.why+'|'+x.st,r=rows[k]||(rows[k]={why:x.why,st:x.st,n:0,min:0,max:0});r.n++;total++;if(x.at){r.min=r.min?Math.min(r.min,x.at):x.at;r.max=Math.max(r.max,x.at)}});
     if(!total)return null;
-    var LBL={future:'Belum rilis (ada di Rilis Mendatang)',old:'Lebih dari 7 hari sebelum update terbaru',notime:'Tidak ada catatan waktu upload di Drive',nometa:'Tidak ditemukan di data Drive (coba Sinkron Drive)'};
+    var LBL={future:'Belum rilis (ada di Rilis Mendatang)',old:'Lebih dari 24 jam sebelum rilis terbaru',notime:'Tidak ada catatan waktu upload di Drive',nometa:'Tidak ditemukan di data Drive (coba Sinkron Drive)'};
     var d=document.createElement('details');d.style.cssText='margin-top:14px;font-size:12px';
     var sm=document.createElement('summary');sm.textContent='Info admin: '+total+' buku tidak tampil di daftar ini';d.appendChild(sm);
     Object.keys(rows).sort().forEach(function(k){
@@ -8824,6 +8839,8 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
       var lb2=null;books.forEach(function(b){if(!b.isSecret&&(b.driveFileId===mk||b.id===mk))lb2=b});
       if(!lb2)return;var kk=serOfBook(lb2);if(kk)SHK[me.shelf]=kk;
     });
+    var nowU=Date.now();
+    L=L.filter(function(u){var a=+u.at||Date.parse(u.date)||0;return !a||a>nowU}); /* yang sudah lewat jadwal bukan "mendatang" */
     var I=L.map(function(u){
       var uid=u.id||u.fileId||u.driveFileId||'',ttl=String(u.title||'').trim().toLowerCase(),lb=null,cands={};
       books.forEach(function(b){
@@ -8902,15 +8919,16 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
     });
     var G={},ord=[];
     I.forEach(function(x){
-      var u=x.u,k=x.k,key=k?k+'|'+x.at:'s:'+x.at+'|'+x.cat,g=G[key];
-      if(!g){g=G[key]={key:k,title:(k&&M[k]&&M[k].title)||(k&&KT[k])||'Rilis Baru',cover:(k&&M[k]&&M[k].cover)||x.lb||(k&&KC[k])||null,items:[],at:x.at,single:false,u0:u};ord.push(key)}
+      var u=x.u,k=x.k,key=k?k:'s:'+x.at+'|'+x.cat,g=G[key];
+      if(!g){g=G[key]={key:k,title:(k&&M[k]&&M[k].title)||(k&&KT[k])||'Rilis Baru',cover:(k&&M[k]&&M[k].cover)||x.lb||(k&&KC[k])||null,items:[],at:x.at,atMax:x.at,single:false,u0:u};ord.push(key)}
+      if(x.at&&(!g.at||x.at<g.at))g.at=x.at;if(x.at>g.atMax)g.atMax=x.at;
       g.items.push({u:u,b:x.lb,n:evChNo(u.title)});
     });
     return ord.map(function(k){
       var g=G[k];g.items.sort(function(x,y){return (x.n==null?1e9:x.n)-(y.n==null?1e9:y.n)});
       var ns=g.items.map(function(x){return x.n}).filter(function(n){return n!=null});
       g.range=ns.length?'CH '+Math.min.apply(null,ns)+(Math.max.apply(null,ns)!==Math.min.apply(null,ns)?' \u2013 CH '+Math.max.apply(null,ns):''):'';
-      g.sub=g.items.length+' chapter dijadwalkan'+(g.range?' \u2022 '+g.range:'');
+      g.sub=g.items.length+' Chapter Mendatang'+(g.range?' \u2022 '+g.range:'');
       return g;
     }).sort(function(a,b){return a.at-b.at});
   }
@@ -8990,7 +9008,7 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
         c.appendChild(evFlatCover(info.cover,g.cover));
         var t=evE('div','ev-sri');t.appendChild(evE('div','ev-stt',g.title));
         t.appendChild(evE('span','ev-bdg',g.items.length+' Chapter Baru'+(g.range?' • '+g.range:'')));
-        if(NL&&g.at){var dd=Math.floor((Date.now()-g.at)/86400000);t.appendChild(evE('div','ev-mu','Update terakhir '+fmtDT(g.at)+' · '+(dd<=0?'hari ini':'hari ke-'+dd+' dari 7')+(dd>7?' (tampil sampai ada update baru)':'')))}
+        if(NL&&g.at){var dd=Math.floor((Date.now()-g.at)/86400000);t.appendChild(evE('div','ev-mu','Update terakhir '+fmtDT(g.at)+' · '+(dd<=0?'hari ini':dd+' hari lalu')))}
         c.appendChild(t);c.onclick=function(){evBatchDetail(g)};B.appendChild(c);
       });
       if(NL&&admVerified()){var dgl=evNewDbgEl(NL.dbg);if(dgl)B.appendChild(dgl)}
@@ -9004,7 +9022,7 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
     }else{
       if(!C.upcoming.length)B.appendChild(evE('div','ev-empty','Belum ada rilis terjadwal.'));
       evUpGroups(C.upcoming).forEach(function(g){
-        var u=g.u0,info=(g.key&&(C.series[g.key]||(evPend()[g.key]||{}).info))||{},relTxt='Rilis: '+(g.at?relFmt(g.at):evFmtDate(u.date));
+        var u=g.u0,info=(g.key&&(C.series[g.key]||(evPend()[g.key]||{}).info))||{},relTxt='Rilis: '+(g.at?relFmt(g.at):evFmtDate(u.date))+((g.atMax&&g.atMax!==g.at)?' s/d '+relFmt(g.atMax):'');
         if(g.single){
           var c=evE('div','ev-sr'),cv=evE('div','ev-cv');cv.style.cursor='default';
           if(u.coverFileId){var im=new Image();im.alt='';cv.appendChild(im);evUpCover(u.coverFileId,im)}
@@ -9018,7 +9036,7 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
           else cv2.style.background={'Novel':'#7a3b3b','Komik':'#2f6fa8'}[f0.category]||'#2f6b4f';
           r.appendChild(cv2)}
         var t2=evE('div','ev-sri');t2.appendChild(evE('div','ev-stt',g.title));
-        t2.appendChild(evE('span','ev-bdg',g.items.length+' Chapter'+(g.range?' \u2022 '+g.range:'')));
+        t2.appendChild(evE('span','ev-bdg',g.items.length+' Chapter Mendatang'+(g.range?' \u2022 '+g.range:'')));
         t2.appendChild(evE('div','ev-rt',relTxt));r.appendChild(t2);
         r.onclick=function(){evBatchDetail(g)};B.appendChild(r);
       });
@@ -9056,10 +9074,14 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
     $('evUnW').appendChild(ub);
     var rf=$('evRf');rf.innerHTML='';rf.appendChild(renderImgOrFallback('iconUpdate',EV_ICON.refresh));rf.appendChild(document.createTextNode(' Segarkan'));rf.querySelector('.ev-ic').style.cssText='width:14px;height:14px';
     rf.onclick=async function(){
-      var left=EV_RF_CD-(Date.now()-(+lsGet('ev_lastmanual','0')||0));
-      if(left>0){toast('Segarkan lagi tersedia dalam '+Math.ceil(left/60000)+' menit.');return}
+      var lastRf=+lsGet('ev_lastmanual','0')||0;
+      if(Date.now()-lastRf<5000){return}
       if(!navigator.onLine){toast('Tidak ada koneksi.');return}
-      rf.disabled=true;var ok=await evPull(true);rf.disabled=false;toast(ok?'Data komunitas diperbarui.':'Gagal memperbarui data.');evRender();
+      rf.disabled=true;lsSet('ev_lastmanual',String(Date.now()));
+      var ok=false;
+      try{drvFilesAt=0;await Promise.all([driveFetchList().catch(function(){}),shMetaLoad().catch(function(){})])}catch(e){}
+      try{ok=await evPull(true,true)}catch(e){}
+      rf.disabled=false;toast(ok?'Data diperbarui dari server.':'Gagal memperbarui data.');evRender();
     };
     var b=$('evBtn');b.appendChild(renderImgOrFallback('btnEvent',EV_ICON.event));b.appendChild(evE('b',null,'Event'));
     b.onclick=evOpen;
