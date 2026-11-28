@@ -1248,6 +1248,13 @@ html.ea-pov2 #evBtn,#rmStage2:not([data-off])~#evBtn{display:inline-flex}
       <label class="fl" id="adlShWrap" hidden>Pilih Rak<select id="adlShelf"></select></label>
       <div class="ex-list" id="adlList"></div>
       <div id="adlRelWrap" hidden><label class="fl">Jadwal Rilis Serentak (tanggal, jam, menit, detik) — opsional<input type="datetime-local" step="1" id="adlRel"></label><button type="button" class="bk-btn" id="adlRelSame" style="margin-top:6px">Samakan dengan Jadwal Seri/Terakhir</button></div>
+      <details id="adlRlsW" hidden style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Rilis Sekarang (buku terjadwal)</summary>
+        <div class="bk-mu">Centang buku/chapter terjadwal, lalu tekan tombol agar langsung terbuka untuk publik hari ini tanpa menunggu tanggal rilis.</div>
+        <label class="ex-row"><input type="checkbox" id="adlRlsAll"><span class="t">Pilih Semua Terjadwal</span><span class="s" id="adlRlsSum"></span></label>
+        <div class="ex-list" id="adlRlsList" style="max-height:220px;overflow:auto"></div>
+        <button type="button" class="bk-btn dng" id="adlRlsGo" disabled style="margin-top:6px">Rilis Sekarang (Hapus Jadwal)</button>
+        <div class="ex-msg" id="adlRlsMsg" role="status"></div>
+      </details>
       <div class="bk-mu" id="adlNote"></div>
       <div class="up-pg" id="adlPg" hidden><div class="up-pt" id="adlPgT"></div><div class="up-bar"><i id="adlPgB"></i></div></div>
       <div class="ex-msg" id="adlMsg" role="status"></div>
@@ -3422,7 +3429,7 @@ async function withInlineRows(fn){
   function shTops(){return shAll().filter(function(s){return !shParentOf(s)}).sort(function(x,y){return x.ts-y.ts})}
   function shFillSelect(sel,val){
     sel.innerHTML='';var order=[];
-    order=shOrder();
+    order=shOrder().filter(function(s){return !shHidden(s,val,false)});
     order.forEach(function(s){var o=document.createElement('option');o.value=s.id;o.textContent=new Array(shDepth(s)+1).join('\u21b3 ')+s.name+(s.main?'':(s.pub?'':' [Draft]'))+' ('+shCount(s.id)+'/'+MAXB+')';sel.appendChild(o)});
     sel.value=shGet(val)?val:MAIN_ID;
   }
@@ -3440,7 +3447,16 @@ async function withInlineRows(fn){
     }
     shNavRefresh();
   }
-  function shNavList(keep){var sl=shOrder(),adm=false;try{adm=!!admVerified()}catch(e){}if(adm)return sl;return sl.filter(function(s){return s.main||!s.parent||s.id===keep||shCount(s.id)>0})}
+  /* publik (bukan admin): rak lanjutan (Connection) tanpa buku aktif rilis, atau rak yang jadwalnya belum tiba, tidak terlihat.
+     Otomatis muncul begitu ada >= 1 buku yang sudah rilis (shCount memakai Date.now() vs releaseAt). Admin (PIN) melihat semua rak. */
+  function shSchedFut(s){var e=(drvMeta&&drvMeta.shelves&&typeof drvMeta.shelves==='object')?drvMeta.shelves[s.id]:null;return !!(e&&+e.releaseAt>Date.now())}
+  function shHidden(s,keep,all){
+    if(!s||s.main||s.id===keep)return false;
+    try{if(admVerified())return false}catch(e){}
+    if(shSchedFut(s))return true;
+    return !!s.parent&&(all||s.pub)&&shCount(s.id)===0;
+  }
+  function shNavList(keep){return shOrder().filter(function(s){return !shHidden(s,keep,true)})}
   function shNavRefresh(){
     var b=cur&&find(cur),sid=($('bkView').hidden||!b)?curShelf:shOf(b),sl=shNavList(sid),n=sl.length,i=0;
     sl.forEach(function(s,k){if(s.id===sid)i=k});
@@ -4293,10 +4309,11 @@ async function withInlineRows(fn){
     $('adlMsg').textContent='Memeriksa data lokal & Drive…';$('adlList').innerHTML='';$('adlSum').textContent='';
     $('adlT').textContent=mode==='edits'?'Upload Editan ke Drive':'Upload Buku ke Drive';
     $('adlGo').textContent=mode==='edits'?'Upload Editan':'Upload Buku';$('adlDrv').textContent=mode==='edits'?'Hapus Editan dari Drive…':'Hapus Buku dari Drive…';
-    $('adlShWrap').hidden=mode!=='books';$('adlLocW').hidden=mode!=='books';$('adlRelWrap').hidden=false;$('adlRel').value='';$('adlSeries').value='';if(mode==='books')shFillSelect($('adlShelf'),MAIN_ID);
+    $('adlShWrap').hidden=mode!=='books';$('adlRlsW').hidden=mode!=='books';$('adlLocW').hidden=mode!=='books';$('adlRelWrap').hidden=false;$('adlRel').value='';$('adlSeries').value='';if(mode==='books')shFillSelect($('adlShelf'),MAIN_ID);
     $('adlNote').textContent=mode==='edits'?'Berisi cover kustom, posisi rak, privat/kunci, sisipan halaman, crop, warna halaman, halaman & penutup teks yang dihapus. Progres baca, halaman terakhir, bookmark, dan nota TIDAK ikut (tetap lokal). Buku rahasia tidak ikut.':'Buku lokal yang file aslinya ada di perangkat ini. Buku yang sudah di Drive tidak dicentang otomatis; kalau dicentang, file lama di Drive DIGANTI (bukan duplikat). Batas per buku ±35 MB.';
     placeOv($('bkAdL'));show($('bkAdL'),true);$('adlAll').disabled=true;$('adlGo').disabled=true;
     try{await driveFetchList();upMerge()}catch(e){}
+    try{rlsDraw()}catch(e){}
     try{await adlReload()}catch(e){$('adlMsg').textContent='Gagal: '+((e&&e.message)||'error')}
   }
   $('adlRelSame').onclick=function(){
@@ -4304,6 +4321,66 @@ async function withInlineRows(fn){
     if(adl.mode==='books'){var s0=shGet($('adlShelf').value||MAIN_ID),r0=s0&&shRootOf(s0);k=r0&&!r0.main?evSKey(r0.id):''}
     else{var f0=adl.rows.filter(function(r){return !r.dis&&r.cb.checked})[0];k=f0?evSeriesOf(f0.b):''}
     relSame($('adlRel'),k,$('adlMsg'));
+  };
+
+  /* ---------- Admin: Rilis Sekarang (Hapus Jadwal) - memakai action uploadEdits yang sudah ada (releaseAt:0) ---------- */
+  var rls={rows:[],busy:false};
+  function rlsData(){
+    var now=Date.now(),M=(drvMeta&&drvMeta.books&&typeof drvMeta.books==='object')?drvMeta.books:{},o={};
+    Object.keys(drvFiles).forEach(function(id){var f=drvFiles[id];if(f&&+f.rel>now)o[id]={key:id,title:synTitle(f.title||id),rel:+f.rel,shelf:f.shelf||''}});
+    Object.keys(M).forEach(function(id){var e=M[id];if(e&&+e.releaseAt>now&&!o[id])o[id]={key:id,title:synTitle(e.title||id),rel:+e.releaseAt,shelf:String(e.shelf||'')}});
+    return Object.keys(o).map(function(k){return o[k]}).sort(function(a,b){return natCmp(a.title,b.title)});
+  }
+  function rlsRefresh(){
+    var n=rls.rows.length,c=rls.rows.filter(function(r){return r.cb.checked}).length;
+    $('adlRlsSum').textContent=n?(c+'/'+n+' dipilih'):'Tidak ada buku terjadwal';
+    $('adlRlsAll').disabled=rls.busy||!n;$('adlRlsAll').checked=!!n&&c===n;$('adlRlsGo').disabled=rls.busy||!c;
+  }
+  function rlsDraw(){
+    var box=$('adlRlsList');box.innerHTML='';rls.rows=[];
+    rlsData().forEach(function(r){
+      var row=document.createElement('label'),cb=document.createElement('input'),t=document.createElement('span'),s=document.createElement('span');
+      row.className='ex-row';cb.type='checkbox';t.className='t';t.textContent=r.title;s.className='s';s.textContent=relFmt(r.rel);
+      row.appendChild(cb);row.appendChild(t);row.appendChild(s);box.appendChild(row);r.cb=cb;rls.rows.push(r);
+      cb.addEventListener('change',rlsRefresh);
+    });
+    rlsRefresh();
+  }
+  $('adlRlsAll').addEventListener('change',function(){var on=this.checked;rls.rows.forEach(function(r){r.cb.checked=on});rlsRefresh()});
+  async function rlsCovers(b){
+    var covers={};
+    for(var j=0;j<SLOTS.length;j++){var k=SLOTS[j];if(b[k].img){var v=await idbGet(b.id+':'+k).catch(function(){return null});if(v){var du=await toDataURL(v);if(du){du=await compressCoverImage(du);covers[k]={mime:mimeOf(du,'image/jpeg'),data:b64Of(du)}}}}}
+    return covers;
+  }
+  $('adlRlsGo').onclick=async function(){
+    if(rls.busy||adl.busy)return;
+    var sel=rls.rows.filter(function(r){return r.cb.checked});if(!sel.length)return;
+    var okk=await adcAsk('Rilis sekarang','Jadwal rilis '+sel.length+' buku akan dihapus dan buku langsung terbuka untuk publik hari ini.','Rilis Sekarang','Batal');
+    if(!okk)return;
+    rls.busy=true;rlsRefresh();var done=0,fail='';
+    try{
+      for(var i=0;i<sel.length;i++){
+        var key=sel[i].key,lb=null;
+        books.forEach(function(x){if(x.driveFileId===key)lb=x});
+        $('adlRlsMsg').textContent='Merilis '+(i+1)+' dari '+sel.length+': '+sel[i].title+'…';
+        var item={key:key,releaseAt:0},pr=null,pc=null;
+        if(lb){ /* buku ada di perangkat admin: kirim ulang editan yang sama agar tidak ada yang tertimpa kosong */
+          pc=(lb.log&&lb.log.pc)||{};pr=await pgRead(lb.id);
+          item={key:key,meta:admEditMeta(lb,books.indexOf(lb)+1),covers:await rlsCovers(lb),pages:pgPayload(pr,pc),releaseAt:0};
+        }
+        var j1=await admPost({action:'uploadEdits',releaseAt:0,items:[item]});
+        if(lb){
+          var r1=j1&&j1.results&&j1.results[0],pv=upAll().ed[key],n1=(r1&&r1.n)||((pv&&pv.n)||0)+1,at1=(r1&&r1.at)||new Date().toISOString();
+          upSet('ed',key,n1,at1);var sm0=synMarks();sm0[lb.id]=Date.parse(at1)||Date.now();synMarkSet(sm0);
+          var mp=pgMarkGet();mp[lb.id]={v:n1+'|'+at1,h:pgHash(pr,pc)};pgMarkSet(mp);
+        }
+        done++;
+      }
+    }catch(e){fail=(e&&e.message)||'error'}
+    try{await driveFetchList();upMerge()}catch(e){}
+    var still=0;sel.forEach(function(r){var f=drvFiles[r.key],m=drvMeta&&drvMeta.books&&drvMeta.books[r.key];if((f&&+f.rel>Date.now())||(m&&+m.releaseAt>Date.now()))still++});
+    rls.busy=false;rlsDraw();try{shRefreshAll()}catch(e){}
+    $('adlRlsMsg').textContent=done+' buku diproses'+(fail?' · Gagal: '+fail:'')+(still?' · '+still+' buku masih tercatat terjadwal di server (Code.gs belum menghapus jadwal lewat uploadEdits).':'.');
   };
   $('admEd').onclick=function(){adlOpen('edits')};
   $('admBk').onclick=function(){adlOpen('books')};
@@ -8830,6 +8907,21 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
       return k;
     }
     var isAdm=false;try{isAdm=!!admVerified()}catch(e){}
+    /* rak chapter terjadwal bisa belum ada di perangkat (rak disembunyikan sampai rilis): telusuri rantai induk Connection dari data Drive
+       sampai ketemu rak yang ada di perangkat -> seri induknya (mis. Spy x Family) */
+    var SHM0=(drvMeta&&drvMeta.shelves&&typeof drvMeta.shelves==='object')?drvMeta.shelves:{};
+    function remSer(sid){
+      var id=String(sid||''),seen={};
+      while(id&&!seen[id]){
+        seen[id]=1;var ls=shGet(id);
+        if(ls){var rr=shRootOf(ls);if(rr.main)return '';var k0=evSKey(rr.id);if(!KT[k0])KT[k0]=rr.name;return k0}
+        var e0=SHM0[id];if(!e0)return '';
+        var p0=String(e0.parentId||'');
+        if(!p0||p0===MAIN_ID){var k1=evSKey(id);if(!KT[k1]&&e0.name)KT[k1]=String(e0.name);return k1}
+        id=p0;
+      }
+      return '';
+    }
     /* rak (dari data Drive) -> seri, dipelajari dari buku yang sudah rilis & ada di perangkat. Dipakai untuk chapter terjadwal
        yang belum ada di perangkat pembaca. Rak Utama tidak dipetakan (tiap buku di sana seri sendiri). */
     var SHK={},DM=(drvMeta&&drvMeta.books&&typeof drvMeta.books==='object')?drvMeta.books:{};
@@ -8852,7 +8944,7 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
       /* 1) ID file Drive -> buku lokal yang sama */
       if(lb)k=serOfBook(lb);
       /* 2) rak yang tercatat pada entri jadwal */
-      if(!k){var sid=String(u.shelf||u.shelfId||''),sh0=sid&&shGet(sid),r0=sh0&&shRootOf(sh0);if(r0&&!r0.main){k=evSKey(r0.id);if(!KT[k])KT[k]=r0.name}}
+      if(!k){var sid=String(u.shelf||u.shelfId||''),sh0=sid&&shGet(sid),r0=sh0&&shRootOf(sh0);if(r0&&!r0.main){k=evSKey(r0.id);if(!KT[k])KT[k]=r0.name}else if(!sh0&&sid){k=remSer(sid)}}
       /* 3) kunci / nama seri dari server */
       if(!k&&u.seriesKey)k=String(u.seriesKey);
       if(!k&&u.series){k='x:'+u.series;KT[k]=String(u.series)}
@@ -8863,7 +8955,7 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
         k=SHK[me.shelf]||'';
         if(!k){var shx=shGet(me.shelf),rx=shx&&shRootOf(shx);
           if(rx&&!rx.main){k=evSKey(rx.id);if(!KT[k])KT[k]=rx.name}
-          else if(!shx)k='sh:'+me.shelf.slice(0,50)}
+          else if(!shx)k=remSer(me.shelf)||('sh:'+me.shelf.slice(0,50))}
       }
       /* 4) judul cocok ke tepat satu seri. Hanya di perangkat admin: di perangkat pembaca chapter terjadwal belum ada,
             jadi judul yang sama di seri lain (mis. "CH 11") akan menyesatkan */
@@ -8996,7 +9088,7 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
     var C=evCache(),mh=evE('div','ev-mail');mh.appendChild(renderImgOrFallback('mailPaper',EV_ICON.mail));mh.appendChild(evE('span',null,'Kabar Terbaru'));B.appendChild(mh);
     var tabs=evE('div','ev-tabs');
     [['book','Buku Baru'],['feat','Fitur Baru'],['up','Rilis Mendatang']].forEach(function(a){var t=evE('button','ev-tb'+(evUpSub===a[0]?' on':''),a[1]);t.type='button';t.onclick=function(){evUpSub=a[0];evRender()};tabs.appendChild(t)});
-    B.appendChild(tabs);try{B.appendChild(evDiagEl())}catch(e){}
+    B.appendChild(tabs);try{if(admVerified())B.appendChild(evDiagEl())}catch(e){}
     if(evUpSub==='book'){
       var NL=evNewList(),L=NL?NL.items:C.updates.books;
       if(!L.length){B.appendChild(evE('div','ev-empty','Belum ada buku baru dari sesi publish terakhir.'));return}
@@ -9040,7 +9132,7 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
         t2.appendChild(evE('div','ev-rt',relTxt));r.appendChild(t2);
         r.onclick=function(){evBatchDetail(g)};B.appendChild(r);
       });
-      B.appendChild(evUpDbgEl(C));
+      try{if(admVerified())B.appendChild(evUpDbgEl(C))}catch(e){}
     }
   }
   /* ---------- bingkai & navigasi ---------- */
