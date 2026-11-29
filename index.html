@@ -623,6 +623,48 @@ html.ea-pov2 #evBtn,#rmStage2:not([data-off])~#evBtn{display:inline-flex}
 .ev-jam{opacity:.4}
 .ev-sb .ev-awL{bottom:-16px}
 .ev-gold{display:none!important}
+/* picker Ingin Dibaca: tutup di atas, pilih per seri / per buku */
+.ev-pkc.ev-pkx{display:flex;flex-direction:column;overflow:hidden;padding:0;width:min(540px,100%);height:min(100%,640px)}
+.ev-pkh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--g2)}.ev-pkh .ev-h{margin:0}
+.ev-pkb{flex:1;overflow:auto;padding:8px 14px}
+.ev-pkf{display:flex;gap:8px;justify-content:flex-end;padding:10px 16px;border-top:1px solid var(--g2)}
+.ev-pkf .ev-bn:disabled{opacity:.45;cursor:default}
+.ev-pkt{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 6px}
+.ev-pks{padding:4px 6px}
+.ev-pkm{display:flex;align-items:center;gap:10px;flex:1;min-width:0;border:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:2px 0}
+.ev-pkm .ev-cv{width:34px;flex:none}
+.ev-ck{width:20px;height:20px;flex:none;border:1.5px solid #C5A263;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;color:#fff;background:transparent;cursor:pointer;padding:0}
+.ev-ck.on{background:#879876;border-color:#879876}.ev-ck.part{background:#C5A263}
+.ev-sfv{margin-top:6px}.ev-sfv.on{color:#d9362b;border-color:#d9362b}
+/* cover seri datar (info seri) di picker & dasbor */
+.ev-pkm .ev-flat{width:44px}
+.ev-pkm .ev-flat.fb>*,.ev-pksi .ev-flat.fb>*,.ev-sfc.fb>*{position:absolute;inset:0;width:100%;height:100%}
+.ev-sfc{width:100%}
+.ev-pkst{display:flex;gap:10px;overflow-x:auto;padding:10px 14px 8px;border-bottom:1px solid var(--g2)}
+.ev-pksi{position:relative;flex:none;width:76px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 4px;border:1.5px solid transparent;border-radius:10px;background:transparent;cursor:pointer;font:inherit;color:inherit}
+.ev-pksi .ev-flat{width:54px}
+.ev-pksi:hover{background:rgba(135,152,118,.18)}
+.ev-pksi.on{border-color:var(--g);background:rgba(226,196,121,.22);box-shadow:0 0 8px rgba(226,196,121,.5)}
+.ev-pksn{font-size:11px;line-height:1.25;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.ev-pksb{position:absolute;top:2px;right:2px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#879876;color:#fff;font:600 10px/17px system-ui,sans-serif;text-align:center;font-style:normal}
+/* menu sidebar terpilih: ikon & tulisan putih */
+#evWin .ev-nv{transition:color .2s,text-shadow .2s}
+#evWin .ev-nv.on{background:linear-gradient(135deg,#6C7E5C,#8A9C7A);color:#fff;text-shadow:none}
+#evWin .ev-nv.on .ev-ic img{filter:brightness(0) invert(1)}
+.ev-sr{position:relative}
+.ev-sh{position:absolute;right:14px;top:10px;font-size:20px;line-height:1;color:#c9b48a;cursor:pointer;padding:2px 4px;z-index:2;user-select:none}
+.ev-sh.on{color:#d9362b}.ev-sh:hover{transform:scale(1.15)}
+.ev-pks .ev-sh{position:static;flex:none}
+/* tombol/tab terpilih di Event: ikon & tulisan putih */
+#evWin .ev-tb.on,#evWin .ev-bn.pri:not(:disabled){background:linear-gradient(135deg,#6C7E5C,#8A9C7A);color:#fff;border-color:var(--g);text-shadow:none}
+/* scrollbar horizontal Ingin Dibaca = skrol.png */
+.ev-wr .ev-row{scrollbar-width:none}.ev-wr .ev-row::-webkit-scrollbar{display:none;height:0}
+.ev-hsk{position:relative;height:24px;margin-top:6px;touch-action:none;display:none}
+.ev-hsl{position:absolute;left:0;right:0;top:50%;height:2px;transform:translateY(-50%);background:#D5C7A4;border-radius:2px;opacity:.8}
+.ev-hst{position:absolute;top:0;height:24px;min-width:90px;cursor:grab;touch-action:none;border-radius:8px;background:linear-gradient(180deg,#9FAE8F,#879876 50%,#B5C0A6);border:1px solid #C5A263}
+.ev-hst:active{cursor:grabbing}.ev-hst.ok{background:none;border:0}
+.ev-hst img{position:absolute;left:50%;top:50%;width:24px;height:100px;max-width:none;object-fit:contain;transform:translate(-50%,-50%) rotate(90deg);pointer-events:none;user-select:none}
+.ev-pkr.ev-pks .ev-bn.dng,.ev-pkb .ev-bn.dng{padding:4px 10px;font-size:12px}
 /* v13: noda lebih bawah & pudar; awan kanan lebih samar; awan kiri (sidebar) lebih besar */
 .ev-noda{top:48%;opacity:.26}
 .ev-awR{opacity:.3}
@@ -8663,6 +8705,7 @@ async function withInlineRows(fn){
   function evSynced(){var s=evJ('ev_synced',{});if(!s.rat)s.rat={};if(!s.fav)s.fav={};return s}
   function evCache(){var c=evJ('ev_cache',{});c.t=+c.t||0;['series','ratings','comments','favs'].forEach(function(k){if(!c[k]||typeof c[k]!=='object'||Array.isArray(c[k]))c[k]={}});if(!c.updates||typeof c.updates!=='object')c.updates={session:'',at:'',books:[]};if(!Array.isArray(c.updates.books))c.updates.books=[];if(!Array.isArray(c.upcoming))c.upcoming=[];if(!Array.isArray(c.features))c.features=[];if(!c.refl)c.refl={rat:{},fav:{}};return c}
   function evFavs(){return evJ('ev_favbooks',{})}
+  function evFavSer(){var f=evJ('ev_favser',{});return f&&typeof f==='object'&&!Array.isArray(f)?f:{}}
   function evWant(){var a=evJ('ev_want',[]);return Array.isArray(a)?a:[]}
   function evHist(){return evJ('ev_hist',{})}
   function evDaily(){return evJ('ev_daily',{})}
@@ -8700,7 +8743,7 @@ async function withInlineRows(fn){
     Object.keys(M).forEach(function(k){M[k].books.sort(function(a,b){return (order[shOf(a)]||0)-(order[shOf(b)]||0)||a.ts-b.ts});M[k].cover=M[k].books[0]});
     return M;
   }
-  function evSerFav(key){var F=evFavs(),g=evSeriesMap()[key];return !!g&&g.books.some(function(b){return F[b.id]})}
+  function evSerFav(key){if(evFavSer()[key])return true;var F=evFavs(),g=evSeriesMap()[key];return !!g&&g.books.some(function(b){return F[b.id]})}
   function evRat(key){
     var C=evCache(),r=C.ratings[key]||{sum:0,count:0},my=+(evMy()[key]||0),rf=+((C.refl.rat&&C.refl.rat[key])||0);
     var sum=(+r.sum||0)+my-rf,cnt=(+r.count||0)+(my?1:0)-(rf?1:0);
@@ -8712,8 +8755,18 @@ async function withInlineRows(fn){
     var m=evMy();m[key]=v;evS('ev_myrat',m);
     var o=evOb(),sy=evSynced();if((+sy.rat[key]||0)===v)delete o.ratings[key];else o.ratings[key]=v;evObSave(o);
   }
-  function evQueueFav(b){
-    var key=evSeriesOf(b);if(!key)return;
+  function evQueueFav(b){evQueueFavKey(evSeriesOf(b))}
+  function evSerHeart(key){
+    var on=!!evFavSer()[key],h=evE('span','ev-sh'+(on?' on':''),on?'\u2665':'\u2661');
+    h.setAttribute('role','button');h.setAttribute('aria-label','Favoritkan seri');h.title=on?'Batal favoritkan seri':'Favoritkan seri';
+    h.onclick=function(e){e.stopPropagation();e.preventDefault();evToggleSerFav(key);evRender()};return h;
+  }
+  function evToggleSerFav(key){
+    var f=evFavSer();if(f[key])delete f[key];else f[key]=1;evS('ev_favser',f);
+    evQueueFavKey(key);return !!f[key];
+  }
+  function evQueueFavKey(key){
+    if(!key)return;
     var cur=evSerFav(key)?1:0,o=evOb(),sy=evSynced();
     if((+sy.fav[key]||0)===cur)delete o.favs[key];else o.favs[key]=cur;evObSave(o);
   }
@@ -8852,19 +8905,117 @@ async function withInlineRows(fn){
     return s+'</svg>';
   }
   function evEsc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  /* cover seri dari info seri (Drive cache / info lokal); '' bila tidak ada -> evFlatCover jatuh ke cover buku pertama (datar) */
+  function evSerInfoCover(g){
+    var C=evCache(),i,k;
+    for(i=0;i<g.books.length;i++){k=evSeriesOf(g.books[i]);if(k&&C.series[k]&&C.series[k].cover)return C.series[k].cover}
+    if(String(g.key).indexOf('s_')===0){var p=(evPend()[evSKey(g.key.slice(2))]||{}).info;if(p&&p.cover)return p.cover}
+    return '';
+  }
   function evPicker(){
-    var pk=$('evPk'),W=evWant(),c=evE('div','ev-pkc');pk.innerHTML='';
-    c.appendChild(evE('div','ev-h','Tambah ke Ingin Dibaca'));
-    var list=books.filter(function(b){return !b.isSecret&&W.indexOf(b.id)<0});
-    if(!list.length)c.appendChild(evE('div','ev-empty','Semua buku sudah ada di daftar, atau rak masih kosong.'));
-    list.forEach(function(b){
-      var r=evE('button','ev-pkr');r.type='button';r.appendChild(evCoverEl(b));
-      var t=evE('div');t.appendChild(evE('div','ev-bt',b.title||'Tanpa judul'));t.appendChild(evE('div','ev-bs',b.category));r.appendChild(t);
-      r.onclick=function(){var w=evWant();if(w.indexOf(b.id)<0)w.push(b.id);evS('ev_want',w);pk.hidden=true;evRender()};
-      c.appendChild(r);
+    var pk=$('evPk'),sel={},selS={},view=null,sc=0;
+    function groups(){
+      var W=evWant();
+      return evLocalGroups(true).map(function(g){
+        var free=g.books.filter(function(b){return W.indexOf(b.id)<0});
+        return {key:g.key,title:g.title,books:g.books,free:free,cover:g.cover,series:g.books.length>1,added:W.indexOf('g:'+g.key)>=0,url:evSerInfoCover(g),fk:(function(){for(var i=0;i<g.books.length;i++){var k=evSeriesOf(g.books[i]);if(k&&evSeriesMap()[k])return k}return ''})()};
+      });
+    }
+    function isW(id){return evWant().indexOf(id)>=0}
+    function rmW(id){evS('ev_want',evWant().filter(function(x){return x!==id}));render();evRender()}
+    function rmBtn(id){var b=evE('button','ev-bn dng','Hapus');b.type='button';b.style.flex='none';b.onclick=function(e){e.stopPropagation();rmW(id)};return b}
+    function toggleMany(list){var all=list.length>0&&list.every(function(b){return sel[b.id]});list.forEach(function(b){if(all)delete sel[b.id];else sel[b.id]=1})}
+    function render(){
+      var b0=pk.querySelector('.ev-pkb');if(b0)sc=b0.scrollTop;
+      pk.innerHTML='';
+      var c=evE('div','ev-pkc ev-pkx'),G=groups(),cur=null;
+      if(view)G.forEach(function(g){if(g.key===view)cur=g});
+      if(view&&!cur)view=null;
+      var hd=evE('div','ev-pkh');hd.appendChild(evE('div','ev-h','Tambah ke Ingin Dibaca'));
+      var cl=evE('button','ev-bn','Tutup');cl.type='button';cl.onclick=function(){pk.hidden=true};hd.appendChild(cl);c.appendChild(hd);
+      if(cur){
+        var st=evE('div','ev-pkst');
+        G.forEach(function(g){
+          if(!g.series)return;
+          var it=evE('button','ev-pksi'+(g.key===cur.key?' on':'')),nn=g.free.filter(function(b){return sel[b.id]}).length;it.type='button';
+          it.appendChild(evFlatCover(g.url,g.cover));it.appendChild(evE('div','ev-pksn',g.title));
+          if(nn)it.appendChild(evE('i','ev-pksb',String(nn)));
+          it.onclick=function(){view=g.key;sc=0;render()};st.appendChild(it);
+        });
+        c.appendChild(st);
+      }
+      var bd=evE('div','ev-pkb');
+      if(!cur){
+        if(!G.length)bd.appendChild(evE('div','ev-empty','Rak masih kosong.'));
+        else bd.appendChild(evE('div','ev-mu','Centang seri untuk menambahkan seri utuh (satu entri), atau ketuk seri untuk memilih chapter satuan. Yang sudah masuk daftar bisa dihapus dengan tombol Hapus.'));
+        G.forEach(function(g){
+          var n=g.free.filter(function(b){return sel[b.id]}).length,inw=g.books.length-g.free.length,locked=g.series?g.added:!g.free.length;
+          var full=locked||(g.series?!!selS[g.key]:n===g.free.length),row=evE('div','ev-pkr ev-pks');
+          var ck=evE('button','ev-ck'+(full?' on':n?' part':''),full?'✓':n?'–':'');ck.type='button';ck.setAttribute('aria-label','Pilih');
+          if(locked){ck.style.opacity='.5';ck.style.cursor='default';ck.onclick=function(e){e.stopPropagation()}}
+          else ck.onclick=function(e){e.stopPropagation();if(g.series){if(selS[g.key])delete selS[g.key];else selS[g.key]=1}else toggleMany(g.free);render()};
+          row.appendChild(ck);
+          var mb=evE('button','ev-pkm');mb.type='button';mb.appendChild(g.series?evFlatCover(g.url,g.cover):evCoverEl(g.cover));
+          var t=evE('div');t.appendChild(evE('div','ev-bt',g.title));
+          t.appendChild(evE('div','ev-bs',g.series?(g.books.length+' chapter'+(g.added?' · seri sudah di daftar':selS[g.key]?' · seri dipilih':'')+(inw?' · '+inw+' chapter di daftar':'')+(n?' · '+n+' dipilih':'')):((g.books[0].category||'')+(locked?' · sudah di daftar':''))));mb.appendChild(t);
+          mb.onclick=function(){if(g.series){view=g.key;sc=0;render()}else if(g.free.length){toggleMany(g.free);render()}};
+          row.appendChild(mb);
+          if(g.series&&g.added)row.appendChild(rmBtn('g:'+g.key));
+          if(!g.series&&locked)row.appendChild(rmBtn(g.books[0].id));
+          if(g.series&&g.fk){var ph=evSerHeart(g.fk);ph.onclick=function(e){e.stopPropagation();evToggleSerFav(g.fk);render();evRender()};row.appendChild(ph)}
+          if(g.series)row.appendChild(evE('span','ev-bs','›'));
+          bd.appendChild(row);
+        });
+      }else{
+        var tp=evE('div','ev-pkt'),bk=evE('button','ev-bn','← Semua seri');bk.type='button';bk.onclick=function(){view=null;sc=0;render()};tp.appendChild(bk);
+        var allOn=cur.free.length>0&&cur.free.every(function(b){return sel[b.id]}),sa=evE('button','ev-bn'+(allOn?' pri':''),(allOn?'Batal pilih semua':'Pilih semua')+' ('+cur.free.length+')');sa.type='button';sa.disabled=!cur.free.length;sa.onclick=function(){toggleMany(cur.free);render()};tp.appendChild(sa);
+        if(cur.added){var sr=evE('button','ev-bn dng','Hapus seri dari daftar');sr.type='button';sr.style.margin='0';sr.onclick=function(){rmW('g:'+cur.key)};tp.appendChild(sr)}
+        else{var so=!!selS[cur.key],ss=evE('button','ev-bn'+(so?' pri':''),so?'Seri dipilih ✓':'Pilih seri ini');ss.type='button';ss.style.margin='0';ss.onclick=function(){if(selS[cur.key])delete selS[cur.key];else selS[cur.key]=1;render()};tp.appendChild(ss)}
+        if(cur.fk){var fo=!!evFavSer()[cur.fk],fb=evE('button','ev-bn ev-sfv'+(fo?' on':''),fo?'♥ Seri difavoritkan':'♡ Favoritkan seri');fb.type='button';fb.style.margin='0';fb.onclick=function(){evToggleSerFav(cur.fk);render();evRender()};tp.appendChild(fb)}
+        bd.appendChild(tp);bd.appendChild(evE('div','ev-h',cur.title));
+        cur.books.forEach(function(b){
+          var inL=isW(b.id),r=evE(inL?'div':'button','ev-pkr'),k=evE('span','ev-ck'+(inL||sel[b.id]?' on':''),inL||sel[b.id]?'✓':'');
+          if(!inL)r.type='button';else{k.style.opacity='.5';r.style.cursor='default'}
+          r.appendChild(k);
+          var t=evE('div');t.style.flex='1';t.appendChild(evE('div','ev-bt',b.title||'Tanpa judul'));t.appendChild(evE('div','ev-bs',(b.category||'')+(inL?' · sudah di daftar':'')));r.appendChild(t);
+          if(inL)r.appendChild(rmBtn(b.id));
+          else r.onclick=function(){if(sel[b.id])delete sel[b.id];else sel[b.id]=1;render()};
+          bd.appendChild(r);
+        });
+      }
+      c.appendChild(bd);
+      var ft=evE('div','ev-pkf'),cnt=Object.keys(sel).length+Object.keys(selS).length,ad=evE('button','ev-bn pri','Tambah '+cnt+' pilihan');ad.type='button';ad.disabled=!cnt;
+      ad.onclick=function(){var w=evWant();Object.keys(selS).forEach(function(k){if(w.indexOf('g:'+k)<0)w.push('g:'+k)});Object.keys(sel).forEach(function(id){if(w.indexOf(id)<0)w.push(id)});evS('ev_want',w);pk.hidden=true;evRender()};ft.appendChild(ad);
+      if(cnt){var cr=evE('button','ev-bn','Kosongkan');cr.type='button';cr.onclick=function(){sel={};selS={};render()};ft.appendChild(cr)}
+      c.appendChild(ft);pk.appendChild(c);pk.hidden=false;bd.scrollTop=sc;
+    }
+    render();
+  }
+  /* scrollbar horizontal bergambar skrol.png (diputar 90 derajat) untuk baris geser */
+  function evHScroll(row){
+    var tk=evE('div','ev-hsk'),ln=evE('i','ev-hsl'),th=evE('div','ev-hst'),im=new Image(),u=IMGS('uiSkrol');
+    im.alt='';th.appendChild(im);tk.appendChild(ln);tk.appendChild(th);
+    function sync(){
+      var W=row.clientWidth,sw=row.scrollWidth,max=sw-W;
+      tk.style.display=max>1?'block':'none';if(max<=1)return;
+      var w=Math.min(W,Math.max(90,Math.round(W*W/sw)));
+      th.style.width=w+'px';im.style.height=w+'px';th.style.left=Math.round(row.scrollLeft/max*(W-w))+'px';
+    }
+    if(u){im.onload=function(){th.classList.add('ok')};im.onerror=function(){th.classList.remove('ok')};im.src=u}
+    row.addEventListener('scroll',sync,{passive:true});window.addEventListener('resize',sync);
+    try{new ResizeObserver(sync).observe(row);new MutationObserver(sync).observe(row,{childList:true,subtree:true})}catch(e){}
+    th.addEventListener('pointerdown',function(e){
+      e.preventDefault();var x0=e.clientX,s0=row.scrollLeft;try{th.setPointerCapture(e.pointerId)}catch(x){}
+      function mv(v){var tr=row.clientWidth-th.offsetWidth,max=row.scrollWidth-row.clientWidth;if(tr>0)row.scrollLeft=s0+(v.clientX-x0)*max/tr}
+      function up(){th.removeEventListener('pointermove',mv);th.removeEventListener('pointerup',up);th.removeEventListener('pointercancel',up)}
+      th.addEventListener('pointermove',mv);th.addEventListener('pointerup',up);th.addEventListener('pointercancel',up);
     });
-    var cl=evE('button','ev-bn','Tutup');cl.type='button';cl.style.marginTop='10px';cl.onclick=function(){pk.hidden=true};c.appendChild(cl);
-    pk.appendChild(c);pk.hidden=false;
+    tk.addEventListener('pointerdown',function(e){
+      if(th.contains(e.target))return;var rc=tk.getBoundingClientRect(),tr=rc.width-th.offsetWidth,max=row.scrollWidth-row.clientWidth;
+      if(tr>0)row.scrollLeft=(e.clientX-rc.left-th.offsetWidth/2)/tr*max;
+    });
+    setTimeout(sync,0);
+    return tk;
   }
   function evDash(B){
     var D=evDaily(),td=(D[evYmd()]||{p:0}).p,vis=books.filter(function(b){return !b.isSecret}),
@@ -8884,9 +9035,20 @@ async function withInlineRows(fn){
     rp.appendChild(evE('div','ev-mu','Halaman & judul tercatat otomatis per tanggal di perangkat ini (arahkan kursor ke batang untuk detail).'));top.appendChild(rp);
     var wr=evE('div','ev-wr');wr.appendChild(evE('h4',null,'Ingin Dibaca'));
     var W=evWant(),r3=evE('div','ev-row');
-    W.forEach(function(id){var b=find(id);if(!b)return;r3.appendChild(evBook(b,{sub:b.category,rm:function(){evS('ev_want',evWant().filter(function(x){return x!==id}));evRender()}}))});
+    var GS=null;
+    W.forEach(function(id){
+      if(String(id).indexOf('g:')===0){
+        if(!GS){GS={};evLocalGroups(true).forEach(function(x){GS[x.key]=x})}
+        var g=GS[id.slice(2)];if(!g)return;
+        var sk='',i0,k0;for(i0=0;i0<g.books.length&&!sk;i0++){k0=evSeriesOf(g.books[i0]);if(k0&&evSeriesMap()[k0])sk=k0}
+        var dd=evBook(g.cover,{sub:g.books.length+' chapter',click:function(){if(sk){evTab='online';evSer=sk}else{evTab='offline';evSer=g.key}evChN={};$('evBd').scrollTop=0;evRender()},rm:function(){evS('ev_want',evWant().filter(function(x){return x!==id}));evRender()}});
+        var t0=dd.querySelector('.ev-bt');if(t0)t0.textContent=g.title;
+        var c0=dd.querySelector('.ev-cv'),u0=evSerInfoCover(g);if(c0&&u0){var cv2=evE('div','ev-cv'),im2=new Image();im2.alt='';im2.onerror=function(){if(cv2.parentNode)cv2.parentNode.replaceChild(c0,cv2)};im2.src=u0;cv2.appendChild(im2);c0.parentNode.replaceChild(cv2,c0)}
+        r3.appendChild(dd);return;
+      }
+      var b=find(id);if(!b)return;r3.appendChild(evBook(b,{sub:b.category,rm:function(){evS('ev_want',evWant().filter(function(x){return x!==id}));evRender()}}))});
     var add=evE('button','ev-add','+');add.type='button';add.setAttribute('aria-label','Tambah buku ke Ingin Dibaca');add.onclick=evPicker;r3.appendChild(add);
-    wr.appendChild(r3);top.appendChild(wr);B.appendChild(top);
+    wr.appendChild(r3);wr.appendChild(evHScroll(r3));top.appendChild(wr);B.appendChild(top);
     /* --- Riwayat Baca (rak krem) --- */
     B.appendChild(evE('div','ev-h','Riwayat Baca'));
     var H=evHist(),hs=books.filter(function(b){return !b.isSecret&&b.log&&(b.log.lp>0||b.log.st>0)}).sort(function(a,b){return (H[b.id]||b.log.st||0)-(H[a.id]||a.log.st||0)}).slice(0,24),row=evE('div','ev-row ev-shelf');
@@ -8897,6 +9059,11 @@ async function withInlineRows(fn){
     var F=evFavs(),fb=books.filter(function(b){return F[b.id]}),r2=evE('div','ev-row ev-shelf');
     if(!fb.length)B.appendChild(evE('div','ev-empty','Tandai ♥ di detail buku 3D atau di halaman seri Jelajah.'));
     else{fb.forEach(function(b){r2.appendChild(evBook(b,{sub:b.category,rm:function(){evToggleFav(b.id);evRender()}}))});B.appendChild(r2)}
+    /* --- Seri Favorit (1 seri = 1 love, sama seperti love chapter) --- */
+    B.appendChild(evE('div','ev-h','Seri Favorit ♥'));
+    var FS=evFavSer(),SM=evSeriesMap(),fsr=Object.keys(FS).map(function(k){return SM[k]}).filter(Boolean),r4=evE('div','ev-row ev-shelf');
+    if(!fsr.length)B.appendChild(evE('div','ev-empty','Buka seri di Jelajah lalu tekan Favoritkan seri.'));
+    else{fsr.forEach(function(g){var d=evBook(g.cover,{wide:true,sub:g.books.length+' chapter',click:function(){evTab='online';evSer=g.key;evChN={};$('evBd').scrollTop=0;evRender()},rm:function(){evToggleSerFav(g.key);evRender()}});var tt=d.querySelector('.ev-bt');if(tt)tt.textContent=g.title;var cv0=d.querySelector('.ev-cv');if(cv0){var fl=evFlatCover((evCache().series[g.key]||{}).cover,g.cover);fl.classList.add('ev-sfc');cv0.parentNode.replaceChild(fl,cv0)}r4.appendChild(d)});B.appendChild(r4)}
   }
   /* ---------- Explore ---------- */
   function evExplore(B){
@@ -8913,10 +9080,10 @@ async function withInlineRows(fn){
     else arr.sort(function(a,b){return a.title.localeCompare(b.title)});
     arr.forEach(function(g,i){
       var r=evRat(g.key),c=evE('button','ev-sr'),inf=evCache().series[g.key]||{};c.type='button';c.appendChild(evFlatCover(inf.cover,g.cover));
-      var t=evE('div','ev-sri');t.appendChild(evE('div','ev-stt',(evSub!=='list'?(i+1)+'. ':'')+g.title));
+      var t=evE('div','ev-sri');t.appendChild(evE('div','ev-stt',(evSub!=='list'?(i+1)+'. ':'')+g.title+(evFavSer()[g.key]?' \u2665':'')));
       t.appendChild(evE('div','ev-rt',evStarsTxt(r)));
       t.appendChild(evE('div','ev-mu',g.books.length+' chapter'));
-      c.appendChild(t);c.onclick=function(){evSer=g.key;evRender()};B.appendChild(c);
+      c.appendChild(t);c.appendChild(evSerHeart(g.key));c.onclick=function(){evSer=g.key;evRender()};B.appendChild(c);
     });
     /* seri lokal yang belum dipublish (info tersimpan lokal): hanya terlihat di perangkat ini */
     PS.forEach(function(g){
@@ -8942,7 +9109,7 @@ async function withInlineRows(fn){
     var t=evE('div','ev-sri');t.appendChild(evE('div','ev-stt',g.title));
     if(tag)t.appendChild(evE('div','ev-rt',tag));
     t.appendChild(evE('div','ev-mu',sub));
-    c.appendChild(t);c.onclick=onClick;B.appendChild(c);
+    c.appendChild(t);if(evSeriesMap()[g.key])c.appendChild(evSerHeart(g.key));c.onclick=onClick;B.appendChild(c);
   }
   /* Online: semua seri buku yang sudah dipublish (Drive), sama dengan Daftar Buku (Per Seri) */
   function evPendSeries(){
@@ -9017,13 +9184,13 @@ async function withInlineRows(fn){
     pk.onclick=function(e){if(e.target===pk)pk.hidden=true};
     pk.appendChild(c);pk.hidden=false;
   }
-  function evLocalGroups(){
+  function evLocalGroups(all){
     var order={};shOrder().forEach(function(s,i){order[s.id]=i});
     var G={},keys=[];
     function add(k,title,b,forced){var g=G[k];if(!g){g=G[k]={key:k,title:title,books:[],forced:forced};keys.push(k)}g.books.push(b)}
     books.forEach(function(b){
       if(b.isSecret)return;
-      if(b.driveFileId&&!(evOffSz&&evOffSz[b.id]>0))return; /* buku Cloud hanya tampil bila filenya tersimpan offline di perangkat */
+      if(!all&&b.driveFileId&&!(evOffSz&&evOffSz[b.id]>0))return; /* buku Cloud hanya tampil bila filenya tersimpan offline di perangkat */
       var sh=shGet(shOf(b)),r=sh&&shRootOf(sh);
       if(r&&!r.main){add('s_'+r.id,r.name,b,true);return}
       var m=String(b.title||'').match(/^(.*?\S)[\s\-\u2013:_.,]*(?:chapter|chap|ch|volume|vol|bab|jilid|episode|ep|part|#)[\s.]*\d+(?:[.,]\d+)?\b.*$/i),base=m&&m[1].trim();
@@ -9070,6 +9237,7 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
     var dt=evE('div','ev-dt');dt.style.marginTop='10px';dt.appendChild(evFlatCover(info.cover,g.cover));
     var i=evE('div','ev-dti');i.appendChild(evE('div','ev-stt',g.title));
     var r=evRat(key);i.appendChild(evE('div','ev-rt',evStarsTxt(r)));
+    var sfo=!!evFavSer()[key],sf=evE('button','ev-bn ev-sfv'+(sfo?' on':''),sfo?'\u2665 Seri difavoritkan':'\u2661 Favoritkan seri');sf.type='button';sf.onclick=function(){evToggleSerFav(key);evRender()};i.appendChild(sf);
     var dl=evE('dl','ev-in');
     [['Sinopsis',info.synopsis],['Genre',info.genre],['Penulis',info.author],['Sumber',info.source]].forEach(function(a){dl.appendChild(evE('dt',null,a[0]));dl.appendChild(evE('dd',null,a[1]||'Belum diisi admin'))});
     dl.appendChild(evE('dt',null,'Total Favorit'));dl.appendChild(evE('dd',null,'♥ '+evFavTotal(key)));
