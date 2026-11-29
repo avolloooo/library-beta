@@ -491,6 +491,142 @@ html.ea-pov2 #evBtn,#rmStage2:not([data-off])~#evBtn{display:inline-flex}
 .ev-rp{display:flex;flex-direction:column;gap:6px}
 .ev-rp .ev-rpc svg{max-height:none}
 .ev-rp .ev-mu{font-size:10px}
+
+/* ===== STORYBOOK PAPER-CUTOUT WATERCOLOR v2 (default semua tab) — CSS + <svg> inline murni ===== */
+#evWin{--g:#C5A263;--g2:#D8C8A8;--ink:#2E2316;--sg:linear-gradient(135deg,#879876,#B5C0A6);border-radius:22px;color:var(--ink);font-family:"Gowun Batang","Cormorant Garamond",Georgia,"Times New Roman",serif;
+ background:linear-gradient(180deg,rgba(168,181,150,.55) 0,rgba(185,196,171,.28) 14%,rgba(185,196,171,0) 34%),radial-gradient(45% 32% at 78% 90%,rgba(150,138,104,.16),rgba(150,138,104,0) 70%),radial-gradient(40% 30% at 20% 6%,rgba(143,160,126,.3),rgba(143,160,126,0) 70%),#F8F4E8;
+ box-shadow:inset 0 0 0 3px #FCF9EF,0 0 0 1px rgba(197,162,99,.55),0 4px 0 rgba(120,95,50,.3),0 18px 36px rgba(0,0,0,.45)}
+#evWin button,#evWin input,#evWin textarea,#evWin select{font-family:inherit}
+#evWin::before,#evWin::after{content:"";position:absolute;pointer-events:none;z-index:2;-webkit-mask:radial-gradient(circle 20px at 0 0,#0000 19px,#000 20px),radial-gradient(circle 20px at 100% 0,#0000 19px,#000 20px),radial-gradient(circle 20px at 0 100%,#0000 19px,#000 20px),radial-gradient(circle 20px at 100% 100%,#0000 19px,#000 20px);-webkit-mask-composite:source-in;mask:radial-gradient(circle 20px at 0 0,#0000 19px,#000 20px),radial-gradient(circle 20px at 100% 0,#0000 19px,#000 20px),radial-gradient(circle 20px at 0 100%,#0000 19px,#000 20px),radial-gradient(circle 20px at 100% 100%,#0000 19px,#000 20px);mask-composite:intersect}
+#evWin::before{inset:24px;border:2px solid var(--g)}
+#evWin::after{inset:30px;border:1.2px solid var(--g)}
+.ev-deco{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+.ev-pp{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply}
+.ev-cn{position:absolute;width:64px;height:64px;z-index:3;pointer-events:none}
+.ev-cn.tl{left:0;top:0}.ev-cn.tr{right:0;top:0;transform:scaleX(-1)}.ev-cn.bl{left:0;bottom:0;transform:scaleY(-1)}.ev-cn.br{right:0;bottom:0;transform:scale(-1,-1)}
+.ev-sb,.ev-mn{position:relative;z-index:1}
+.ev-sb{margin:46px 0 44px 46px;padding:18px 10px 14px;border:0;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#FBF7EA,#F2EAD6);box-shadow:0 3px 10px rgba(70,45,10,.2),inset 0 0 0 1px rgba(197,162,99,.4)}
+.ev-sb>*{position:relative;z-index:1}
+.ev-lg{font:700 clamp(20px,2.7vw,32px)/1.05 "Gowun Batang","Cormorant Garamond",Georgia,serif;letter-spacing:.05em;color:var(--ink);margin:6px 0 0;min-height:36px}
+.ev-lg::first-letter{font-size:1.3em}
+.ev-nv{color:var(--ink);border:1.5px solid transparent;border-radius:999px;font-weight:600;font-size:14px}
+.ev-nv:hover{background:rgba(135,152,118,.2)}
+.ev-nv.on{background:var(--sg);color:var(--ink);border-color:var(--g);box-shadow:0 0 0 2px rgba(197,162,99,.3),0 2px 5px rgba(70,45,10,.25)}
+.ev-nv .ev-dot{box-shadow:0 0 0 2px #F6EFDD}.ev-nv.on .ev-dot{box-shadow:0 0 0 2px #9FAE8F}
+#evOut .ev-nv{justify-content:center;background:#FBF6E8;border:1px solid var(--g);box-shadow:0 2px 4px rgba(70,45,10,.18)}
+.ev-sp{min-height:12px}
+.ev-mn{padding:42px 44px 40px 16px}
+.ev-top{background:transparent;border-bottom:1px solid var(--g2);padding:4px 4px 10px}
+.ev-bd{padding:14px 12px 20px 4px}
+.ev-h{color:#4A3A22;letter-spacing:.02em}.ev-mu{color:#7D6D54}
+.ev-rf,.ev-bn,.ev-tb,.ev-un{border-radius:999px;border:1px solid var(--g);background:#FBF6E8;color:#3B2F22;box-shadow:0 2px 4px rgba(70,45,10,.18),0 1px 0 rgba(255,255,255,.7) inset}
+.ev-bn{padding:6px 14px}.ev-rf:hover:not(:disabled),.ev-bn:hover,.ev-tb:hover{background:#F2EAD0}
+.ev-un{background:linear-gradient(135deg,#8E9E6C,#B5C0A6);color:var(--ink)}
+.ev-unin{border:1px solid var(--g);border-radius:999px;background:#FFFCF2;color:var(--ink)}
+.ev-tb.on,.ev-bn.pri{background:var(--sg);border-color:var(--g);color:var(--ink)}
+.ev-bn.dng{background:#FBF6E8;color:#9C2B22;border-color:#C9A27A}
+.ev-ta,.ev-add{border-color:var(--g2)}.ev-ta{background:rgba(255,252,242,.8);border-radius:12px}.ev-add{background:rgba(255,252,242,.5);color:var(--g);border-radius:12px}
+.ev-sr,.ev-sc,.ev-ch,.ev-art,.ev-empty,.ev-pkc{background:rgba(255,252,242,.45);border:0;border-radius:0}
+.ev-sr,.ev-art{border-bottom:1px solid var(--g2);margin-bottom:0;padding:12px 8px}.ev-sr:hover{background:rgba(255,248,226,.7)}
+.ev-sc,.ev-ch{border:1px solid var(--g2);border-radius:10px}.ev-empty{border:1px dashed var(--g2);border-radius:10px}
+.ev-pkc{background:#F8F4E8;border:1px solid var(--g);border-radius:10px}.ev-pkr:hover{background:rgba(135,152,118,.2)}
+.ev-cl,.ev-cm{border-bottom:1px solid var(--g2)}
+.ev-in{gap:0;column-gap:0;margin:10px 0;border-top:1px solid var(--g2)}.ev-in dt,.ev-in dd{padding:7px 0;border-bottom:1px solid var(--g2)}.ev-in dt{padding-right:16px;color:#7D6D54}
+.ev-lbl{background:rgba(185,196,171,.45);border:1px solid var(--g2);color:#3B2F22}
+.ev-bdg{background:var(--sg);color:var(--ink);border:1px solid var(--g)}
+.ev-pb{background:var(--g2)}.ev-pb i{background:#879876}
+.ev-sc b,.ev-art h4,.ev-stt{color:#4A3A22}
+.ev-ov{background:linear-gradient(160deg,#6B7B5C,#55644A);border:1px solid var(--g)}.ev-ovt div{background:#F1E8D4}
+.ev-rp{background:linear-gradient(145deg,#FBF6E8,#EADFC6 70%,#F4EBD3);border:1px solid var(--g2)}
+.ev-wr{border:1.5px solid var(--g);background:rgba(255,252,242,.55)}.ev-wr .ev-row,.ev-shelf{background:rgba(185,196,171,.28)}
+/* scrollbar ornamen sage-emas */
+.ev-bd::-webkit-scrollbar{width:12px}
+.ev-bd::-webkit-scrollbar-track{background:rgba(255,252,242,.55);border:1px solid var(--g2);border-radius:10px}
+.ev-bd::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#9FAE8F,#879876 50%,#B5C0A6);border:1px solid var(--g);border-radius:10px}
+@supports (-moz-appearance:none){.ev-bd{scrollbar-color:#9FAE8F #F1E8D4;scrollbar-width:thin}}
+@media (max-width:640px){.ev-sb{margin:40px 0 38px 34px;padding:14px 6px}.ev-mn{padding:36px 30px 34px 10px}}
+
+/* ===== aset PNG GitHub (uiAwan/uiSkrol/uiLibrary/uiJam) ===== */
+.ev-awR{position:absolute;top:6%;right:4%;width:clamp(220px,34%,380px);height:auto;opacity:.32;pointer-events:none;z-index:0;object-fit:contain}
+.ev-skr{position:absolute;right:12px;top:50%;transform:translateY(-50%);height:78%;width:auto;opacity:.85;pointer-events:none;z-index:1;object-fit:contain}
+.ev-hd{position:relative;display:flex;align-items:center;justify-content:center;min-height:84px;margin-bottom:8px}
+.ev-jam{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:78%;opacity:.35;pointer-events:none;object-fit:contain}
+.ev-lbi{position:relative;z-index:2;width:88%;max-width:195px;height:auto;object-fit:contain}
+.ev-hd .ev-lg{position:relative;z-index:2;margin:0}
+.ev-hd.ok .ev-lg{display:none}
+.ev-awL{width:82%;max-width:165px;height:auto;opacity:.42;pointer-events:none;object-fit:contain}
+.ev-sp{display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:12px}
+
+/* ===== v3: rapikan mengikuti referensi (latar polos, frame tipis dekat tepi, ornamen halus) ===== */
+#evWin{background:linear-gradient(180deg,rgba(185,196,171,.2) 0,rgba(185,196,171,.08) 16%,rgba(185,196,171,0) 32%),radial-gradient(40% 30% at 76% 88%,rgba(150,138,104,.14),rgba(150,138,104,0) 70%),#F8F4E8;border-radius:18px}
+#evWin::before{inset:16px;border:1.6px solid var(--g);-webkit-mask:radial-gradient(circle 14px at 0 0,#0000 13px,#000 14px),radial-gradient(circle 14px at 100% 0,#0000 13px,#000 14px),radial-gradient(circle 14px at 0 100%,#0000 13px,#000 14px),radial-gradient(circle 14px at 100% 100%,#0000 13px,#000 14px);-webkit-mask-composite:source-in;mask:radial-gradient(circle 14px at 0 0,#0000 13px,#000 14px),radial-gradient(circle 14px at 100% 0,#0000 13px,#000 14px),radial-gradient(circle 14px at 0 100%,#0000 13px,#000 14px),radial-gradient(circle 14px at 100% 100%,#0000 13px,#000 14px);mask-composite:intersect}
+#evWin::after{inset:21px;border:1px solid var(--g);-webkit-mask:radial-gradient(circle 14px at 0 0,#0000 13px,#000 14px),radial-gradient(circle 14px at 100% 0,#0000 13px,#000 14px),radial-gradient(circle 14px at 0 100%,#0000 13px,#000 14px),radial-gradient(circle 14px at 100% 100%,#0000 13px,#000 14px);-webkit-mask-composite:source-in;mask:radial-gradient(circle 14px at 0 0,#0000 13px,#000 14px),radial-gradient(circle 14px at 100% 0,#0000 13px,#000 14px),radial-gradient(circle 14px at 0 100%,#0000 13px,#000 14px),radial-gradient(circle 14px at 100% 100%,#0000 13px,#000 14px);mask-composite:intersect}
+.ev-cn{width:56px;height:56px}
+.ev-pp rect{opacity:.22}
+.ev-sb{margin:34px 0 32px 34px;border-radius:22px}
+.ev-mn{padding:34px 58px 32px 14px}
+.ev-awR{opacity:.16}.ev-awL{opacity:.22}.ev-jam{opacity:.22}
+.ev-skr{top:15%;transform:none;height:36%;right:38px;opacity:.9;z-index:1}
+.ev-bd::-webkit-scrollbar{width:5px}
+.ev-bd::-webkit-scrollbar-track{background:transparent;border:0}
+.ev-bd::-webkit-scrollbar-thumb{background:#CDBE9C;border:0;border-radius:4px}
+@supports (-moz-appearance:none){.ev-bd{scrollbar-color:#CDBE9C transparent;scrollbar-width:thin}}
+.ev-nv{font-weight:400;font-size:14px}
+.ev-nv.on{font-weight:500;box-shadow:0 0 0 2px rgba(226,196,121,.75),0 0 10px rgba(226,196,121,.55)}
+#evOut .ev-nv{background:transparent;border-color:transparent;box-shadow:none;justify-content:flex-start}
+#evOut .ev-nv:hover{background:rgba(135,152,118,.2)}
+.ev-rf,.ev-bn,.ev-tb{border-color:rgba(197,162,99,.4);box-shadow:0 2px 5px rgba(70,45,10,.2)}
+.ev-tb.on{background:linear-gradient(135deg,#8FA07E,#B9C4AB)}
+.ev-un{background:#A0953A;color:#fff;border-color:transparent;box-shadow:0 2px 5px rgba(70,45,10,.25)}
+.ev-bn{background:#EADBB8}.ev-rf{background:#FBF8EE}
+.ev-in{border-top:0;margin:6px 0}.ev-in dt,.ev-in dd{border-bottom:0;padding:3px 0}
+@media (max-width:640px){.ev-sb{margin:30px 0 28px 28px}.ev-mn{padding:30px 40px 28px 8px}.ev-skr{right:24px}}
+
+/* ===== v4: scrollbar = skrol.png (thumb custom), awan lebih terlihat ===== */
+.ev-bd{scrollbar-width:none}.ev-bd::-webkit-scrollbar{display:none;width:0}
+.ev-sk{position:absolute;right:14px;width:32px;z-index:3;touch-action:none}
+.ev-skl{position:absolute;left:50%;top:0;bottom:0;width:2px;transform:translateX(-50%);background:#D5C7A4;border-radius:2px;opacity:.8}
+.ev-skt{position:absolute;left:0;width:100%;cursor:grab;touch-action:none;border-radius:8px;background:linear-gradient(90deg,#9FAE8F,#879876 50%,#B5C0A6);border:1px solid #C5A263}
+.ev-skt:active{cursor:grabbing}
+.ev-skt.ok{background:none;border:0}
+.ev-skt img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
+.ev-awR{top:5%;right:7%;width:clamp(240px,38%,440px);opacity:.5}
+.ev-hd{min-height:92px}.ev-jam{width:92%;opacity:.3}
+.ev-sb>.ev-sp{z-index:0;overflow:visible}
+.ev-sb .ev-awL{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);width:112%;max-width:none;opacity:.48}
+
+/* v5: awan lebih kecil mengikuti referensi */
+.ev-awR{top:16%;right:7%;width:clamp(110px,17%,210px);opacity:.5}
+.ev-sb .ev-awL{width:92%;bottom:6px;opacity:.4}
+
+
+
+/* v8: samakan dengan contoh — awan kanan lebih besar tapi samar, air/noda memudar halus, tipografi ringan */
+.ev-awR{top:10%;right:1.5%;width:clamp(150px,21%,330px);opacity:.5}
+.ev-sk{right:24px;width:40px}
+.ev-skt{max-height:none}
+.ev-nv.on{font-weight:400}
+.ev-rf,.ev-bn,.ev-tb,.ev-un,#evOut .ev-nv{font-weight:400}
+.ev-un{font-weight:500}
+.ev-h{font-weight:500;font-style:italic}
+.ev-in dt{padding-right:18px;color:#2E2316;font-weight:400}
+.ev-in dt,.ev-in dd{padding-top:2px;padding-bottom:2px}
+.ev-fv{color:#E59A3A}.ev-fv.on{color:#d9362b}
+
+
+
+/* v11: noda (kabut hijau) & air (spiral gelombang) — URL GitHub via data-img, ukuran diukur dari contoh, terpotong di dasar bingkai */
+.ev-noda{position:absolute;left:24%;top:27%;width:54%;height:auto;opacity:.5;pointer-events:none;z-index:0;mix-blend-mode:multiply}
+
+/* v12: air dihapus; noda lebih kecil & agak kiri; jam lebih jelas; awan sidebar turun; awan gold (gold.png via URL GitHub) */
+.ev-noda{left:20%;top:34%;width:38%}
+.ev-jam{opacity:.4}
+.ev-sb .ev-awL{bottom:-16px}
+.ev-gold{display:none!important}
+/* v13: noda lebih bawah & pudar; awan kanan lebih samar; awan kiri (sidebar) lebih besar */
+.ev-noda{top:48%;opacity:.26}
+.ev-awR{opacity:.3}
+.ev-sb .ev-awL{width:118%;bottom:-24px}
 </style>
 <section id="room" aria-label="Main Room">
   <div class="rm-stage z-siang" id="rmStage" role="group" aria-label="Kamar belajar">
@@ -519,12 +655,26 @@ html.ea-pov2 #evBtn,#rmStage2:not([data-off])~#evBtn{display:inline-flex}
   <div class="ea-badge" id="eaBadge" role="note" aria-label="Early Access, POV 2">Early Access • POV 2</div>
   <button type="button" id="evBtn" aria-label="Buka Halaman Event"></button>
   <div id="evWin" hidden role="dialog" aria-label="Halaman Event">
-    <aside class="ev-sb"><div class="ev-lg" id="evLg"></div><div id="evNav"></div><div class="ev-sp"></div><div id="evOut"></div></aside>
+    <div class="ev-deco" aria-hidden="true"><svg class="ev-pp" width="100%" height="100%" aria-hidden="true"><defs><filter id="evPpr" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9 .6" numOctaves="3" seed="7"/><feColorMatrix type="matrix" values="0 0 0 0 .5  0 0 0 0 .4  0 0 0 0 .25  0 0 0 .8 -.3"/></filter></defs><rect width="100%" height="100%" filter="url(#evPpr)" opacity=".32"/></svg><img class="ev-noda" alt="" data-img="uiNoda"><img class="ev-awR" alt="" data-img="uiAwan"><svg class="ev-cn tl" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#C5A263" stroke-linecap="round"><path d="M30 17A14 14 0 0 1 17 30" stroke-width="1.8"/><path d="M35 22A14 14 0 0 1 22 35" stroke-width="1"/></g><path d="M13 0Q13 13 26 13Q13 13 13 26Q13 13 0 13Q13 13 13 0Z" fill="#D9AE55" opacity="1" stroke="#B98A3A" stroke-width=".8"/></svg><svg class="ev-cn tr" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#C5A263" stroke-linecap="round"><path d="M30 17A14 14 0 0 1 17 30" stroke-width="1.8"/><path d="M35 22A14 14 0 0 1 22 35" stroke-width="1"/></g><path d="M13 0Q13 13 26 13Q13 13 13 26Q13 13 0 13Q13 13 13 0Z" fill="#D9AE55" opacity="1" stroke="#B98A3A" stroke-width=".8"/></svg><svg class="ev-cn bl" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#C5A263" stroke-linecap="round"><path d="M30 17A14 14 0 0 1 17 30" stroke-width="1.8"/><path d="M35 22A14 14 0 0 1 22 35" stroke-width="1"/></g><path d="M13 0Q13 13 26 13Q13 13 13 26Q13 13 0 13Q13 13 13 0Z" fill="#D9AE55" opacity="1" stroke="#B98A3A" stroke-width=".8"/></svg><svg class="ev-cn br" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#C5A263" stroke-linecap="round"><path d="M30 17A14 14 0 0 1 17 30" stroke-width="1.8"/><path d="M35 22A14 14 0 0 1 22 35" stroke-width="1"/></g><path d="M13 0Q13 13 26 13Q13 13 13 26Q13 13 0 13Q13 13 13 0Z" fill="#D9AE55" opacity="1" stroke="#B98A3A" stroke-width=".8"/></svg></div>
+    <aside class="ev-sb"><div class="ev-hd"><img class="ev-jam" alt="" data-img="uiJam"><img class="ev-lbi" alt="LIBRARY" data-img="uiLibrary"><div class="ev-lg" id="evLg"></div></div><div id="evNav"></div><div class="ev-sp"><img class="ev-awL" alt="" data-img="uiAwan"></div><div id="evOut"></div></aside>
     <section class="ev-mn">
       <div class="ev-top"><span id="evUnW"></span><button type="button" class="ev-rf" id="evRf">↻ Segarkan</button></div>
       <div class="ev-bd" id="evBd"></div>
+      <div class="ev-sk" id="evSk"><i class="ev-skl"></i><div class="ev-skt"><img alt="" data-img="uiSkrol"></div></div>
     </section>
     <div class="ev-pk" id="evPk" hidden></div>
+    <script>(function(){var i=document.querySelector("#evWin .ev-lbi");if(!i)return;var h=i.parentNode;i.addEventListener("load",function(){h.classList.add("ok")});i.addEventListener("error",function(){h.classList.remove("ok")})})();</script>
+    <script>(function(){var bd=document.getElementById("evBd"),sk=document.getElementById("evSk"),th=sk&&sk.querySelector(".ev-skt");if(!bd||!sk||!th)return;
+var im=th.querySelector("img");im.addEventListener("load",function(){th.classList.add("ok")});im.addEventListener("error",function(){th.classList.remove("ok")});
+function sync(){var H=bd.offsetHeight;sk.style.top=bd.offsetTop+"px";sk.style.height=H+"px";var h=Math.min(H,Math.max(110,Math.min(420,Math.round(H*.5)))),max=bd.scrollHeight-bd.clientHeight,r=max>0?bd.scrollTop/max:0;th.style.height=h+"px";th.style.top=Math.round(r*(H-h))+"px"}
+bd.addEventListener("scroll",sync,{passive:true});window.addEventListener("resize",sync);
+try{new ResizeObserver(sync).observe(bd);new MutationObserver(sync).observe(bd,{childList:true,subtree:true})}catch(e){}
+th.addEventListener("pointerdown",function(e){e.preventDefault();var y0=e.clientY,s0=bd.scrollTop;try{th.setPointerCapture(e.pointerId)}catch(x){}
+function mv(v){var tr=bd.offsetHeight-th.offsetHeight,max=bd.scrollHeight-bd.clientHeight;if(tr>0)bd.scrollTop=s0+(v.clientY-y0)*max/tr}
+function up(){th.removeEventListener("pointermove",mv);th.removeEventListener("pointerup",up);th.removeEventListener("pointercancel",up)}
+th.addEventListener("pointermove",mv);th.addEventListener("pointerup",up);th.addEventListener("pointercancel",up)});
+sk.addEventListener("pointerdown",function(e){if(th.contains(e.target))return;var rc=sk.getBoundingClientRect(),tr=rc.height-th.offsetHeight,max=bd.scrollHeight-bd.clientHeight;if(tr>0)bd.scrollTop=(e.clientY-rc.top-th.offsetHeight/2)/tr*max});
+sync()})();</script>
   </div>
 
 
@@ -1810,6 +1960,12 @@ const IMG={
   searchBar:"https://github.com/avolloooo/room-tracker/blob/main/search_bar.png?raw=true",
   cardKatalog:"https://github.com/avolloooo/room-tracker/blob/main/card_katalog.png?raw=true",
   btnMoveShelf:"https://github.com/avolloooo/room-tracker/blob/main/move.png?raw=true",
+  uiSkrol:"https://github.com/avolloooo/room-tracker/blob/main/skrol.png?raw=true",
+  uiAwan:"https://github.com/avolloooo/room-tracker/blob/main/awan.png?raw=true",
+  uiLibrary:"https://github.com/avolloooo/room-tracker/blob/main/library.png?raw=true",
+  uiJam:"https://github.com/avolloooo/room-tracker/blob/main/jam.png?raw=true",
+  uiNoda:"https://github.com/avolloooo/room-tracker/blob/main/noda.png?raw=true",
+  uiGold:"https://github.com/avolloooo/room-tracker/blob/main/gold.png?raw=true",
   /* Slot opsional Halaman Event: kosong = ikon SVG/CSS bersih; isi URL GitHub ?raw=true nanti agar tampil sebagai <img> */
   btnEvent:"",
   eventLogo:"",
@@ -8468,7 +8624,7 @@ async function withInlineRows(fn){
   /* ================= EVENT HUB (Halaman Event, POV 2) =================
      Siklus sinkron 1 jam: PULL (GET action=meta&community=1) maks 1x/jam (+Refresh manual cooldown 10 mnt);
      PUSH (POST hourlySync) 1x/jam berisi ping + rating + komentar + favorit dari Antrean Outbox localStorage. */
-  var EV_HOUR=3600000,EV_RF_CD=600000,evTab='dash',evSub='komik',evSer=null,evUpSub='book',evFlushing=false,evPullBusy=false;
+  var EV_HOUR=3600000,EV_RF_CD=600000,evTab='dash',evSub='komik',evSer=null,evChN={},evUpSub='book',evFlushing=false,evPullBusy=false;
   var EV_ICON={
     dash:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>',
     explore:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>',
@@ -8910,7 +9066,7 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
     });
   }
   function evSeriesDetail(B,g){
-    var C=evCache(),info=C.series[g.key]||{},key=g.key,bk=evE('button','ev-bn','← Kembali');bk.type='button';bk.onclick=function(){evSer=null;evRender()};B.appendChild(bk);
+    var C=evCache(),info=C.series[g.key]||{},key=g.key,bk=evE('button','ev-bn','← Kembali');bk.type='button';bk.onclick=function(){evSer=null;evChN={};evRender()};B.appendChild(bk);
     var dt=evE('div','ev-dt');dt.style.marginTop='10px';dt.appendChild(evFlatCover(info.cover,g.cover));
     var i=evE('div','ev-dti');i.appendChild(evE('div','ev-stt',g.title));
     var r=evRat(key);i.appendChild(evE('div','ev-rt',evStarsTxt(r)));
@@ -8920,8 +9076,24 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
     dl.appendChild(evE('dt',null,'Jumlah Chapter'));dl.appendChild(evE('dd',null,String(g.books.length)));
     i.appendChild(dl);dt.appendChild(i);B.appendChild(dt);
     B.appendChild(evE('div','ev-h','Chapter'));
-    var F=evFavs();
+    var F=evFavs(),CH_PG=50,prevN=1,maxN=1,PG={},pgs=[];
+    /* kelompokkan menurut ANGKA chapter (CH 36.5 ikut grup 1-50 bersama CH 36), bukan jumlah buku */
     g.books.forEach(function(b){
+      var mm=String(b.title||'').match(/\d+(?:[.,]\d+)?/g),n=mm?Math.floor(parseFloat(mm[mm.length-1].replace(',','.'))):prevN;
+      if(!isFinite(n))n=prevN;prevN=n;if(n>maxN)maxN=n;
+      var p=Math.max(0,Math.floor((n-1)/CH_PG));if(!PG[p]){PG[p]=[];pgs.push(p)}PG[p].push(b);
+    });
+    pgs.sort(function(x,y){return x-y});
+    var pg=evChN[key];if(pgs.indexOf(pg)<0)pg=pgs[0];
+    if(pgs.length>1){
+      var pw=evE('div','ev-chp');pw.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px';
+      pgs.forEach(function(pi){
+        var lo=pi*CH_PG+1,hi=(pi===pgs[pgs.length-1])?Math.max(maxN,lo):(pi+1)*CH_PG,pb=evE('button','ev-bn'+(pi===pg?' pri':''),'Muat CH '+lo+'\u2013'+hi);
+        pb.type='button';pb.onclick=function(){evChN[key]=pi;evRender()};pw.appendChild(pb);
+      });
+      B.appendChild(pw);
+    }
+    (PG[pg]||[]).forEach(function(b){
       var row=evE('div','ev-cl'),h=evE('button','ev-fv'+(F[b.id]?' on':''),'♥');h.type='button';h.setAttribute('aria-label','Favorit');
       h.onclick=function(){evToggleFav(b.id);evRender()};
       var t=evE('div','ev-bt',b.title||'Tanpa judul'),o=evE('button','ev-bn','Buka');o.type='button';o.onclick=function(){evOpenBook(b.id)};
@@ -9295,7 +9467,7 @@ var pk=pk0||(g.key.indexOf('s_')===0?((evPend()[evSKey(g.key.slice(2))]||{}).inf
   }
   function evNavBtn(id,key,svg,label,tab){
     var b=evE('button','ev-nv');b.type='button';b.id=id;b.appendChild(renderImgOrFallback(key,svg));b.appendChild(evE('span','t',label));
-    b.onclick=function(){evTab=tab;evSer=null;$('evBd').scrollTop=0;evRender()};return b;
+    b.onclick=function(){evTab=tab;evSer=null;evChN={};$('evBd').scrollTop=0;evRender()};return b;
   }
   function evBuild(){
     var lg=$('evLg');
