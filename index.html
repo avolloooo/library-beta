@@ -1174,7 +1174,7 @@ sync()})();</script>
 
 /* ===== Rak khusus, banner, slide, katalog ===== */
 .sh-bk{width:9.2%!important}
-#shBanner{position:absolute;top:10.8%;left:2.2%;width:23%;height:13%;z-index:30;display:flex;align-items:center;justify-content:flex-start;pointer-events:none;box-sizing:border-box}
+#shBanner{position:absolute;top:10.8%;left:2.2%;width:23%;height:13%;z-index:19;display:flex;align-items:center;justify-content:flex-start;pointer-events:none;box-sizing:border-box}
 #shBanner img{width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain}
 #shBanner.txt{background:linear-gradient(#8a5d33,#5b3a1d);border:.25cqw solid #2e1c0b;border-radius:.6cqw;box-shadow:inset 0 .2cqw .4cqw rgba(255,220,160,.35),0 .3cqw .8cqw rgba(0,0,0,.5)}
 #shBanner.txt span{max-width:96%;padding:0 2%;color:#f6e7c8;font:700 2.1cqw/1.1 Georgia,serif;text-align:center;text-shadow:0 1px 2px #000;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3626,8 +3626,15 @@ async function withInlineRows(fn){
   function shBooks(id){return books.filter(function(b){return shOf(b)===id&&!bkFuture(b)})}
   function shCount(id){return shBooks(id).length}
   function shTops(){return shAll().filter(function(s){return !shParentOf(s)}).sort(function(x,y){return x.ts-y.ts})}
+  /* rak yang sedang dibuka (di layar 3D: rak tempat buku itu berada) */
+  function shNowId(){var b=cur&&find(cur),id=($('bkView').hidden||!b)?curShelf:shOf(b);return shGet(id)?id:MAIN_ID}
   function shFillSelect(sel,val){
     sel.innerHTML='';var order=[];
+    if(sel.id==='bkShelf'){
+      var ns=shGet(shNowId()),no=document.createElement('option');
+      no.value=ns.id;no.textContent='\u2605 Rak sekarang: '+ns.name+(ns.main?'':(ns.pub?'':' [Draft]'))+' ('+shCount(ns.id)+'/'+MAXB+')';sel.appendChild(no);
+      var sp=document.createElement('option');sp.disabled=true;sp.textContent='\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500';sel.appendChild(sp);
+    }
     order=shOrder().filter(function(s){return !shHidden(s,val,false)});
     order.forEach(function(s){var o=document.createElement('option');o.value=s.id;o.textContent=new Array(shDepth(s)+1).join('\u21b3 ')+s.name+(s.main?'':(s.pub?'':' [Draft]'))+' ('+shCount(s.id)+'/'+MAXB+')';sel.appendChild(o)});
     sel.value=shGet(val)?val:MAIN_ID;
@@ -3976,7 +3983,7 @@ async function withInlineRows(fn){
   }
   function openForm(id,ret){
     var src=id?find(id):null;editing=!!src;
-    draft=src?clone(src):blank();newImg={};draftURL={};newFile=null;slot='front';autoColor=!src;returnView=ret||null;saving=false;
+    draft=src?clone(src):blank();if(!src)draft.shelf=shNowId();newImg={};draftURL={};newFile=null;slot='front';autoColor=!src;returnView=ret||null;saving=false;
     $('bkFt').textContent=src?'Edit Buku':'Tambah Buku';lockFormRefresh();
     $('bkTitle').value=draft.title;$('bkCat').value=draft.category;shFillSelect($('bkShelf'),draft.shelf);
     $('bkFile').value='';$('bkFileNm').textContent=draft.file?draft.file.name+' (tersimpan)':'Belum ada file';
