@@ -1673,6 +1673,7 @@ sync()})();</script>
           <select id="agpSer" aria-label="Filter seri" style="flex:1 1 150px;min-width:0"></select>
           <button type="button" class="bk-btn" id="agpAll" style="padding:6px 10px;font-size:12px">☑ Pilih Semua</button>
           <button type="button" class="bk-btn pri" id="agpBulk" style="padding:6px 10px;font-size:12px" disabled>Cover / Spine Massal</button>
+          <button type="button" class="bk-btn" id="agpEdit" style="padding:6px 10px;font-size:12px" disabled title="Aktif bila tepat 1 buku dicentang">Edit Isi Buku</button>
         </div>
         <div style="display:flex;gap:6px;align-items:center;margin:0 0 8px">
           <input type="text" id="agpRg" placeholder="Ketik range CH, mis. 1-10 atau 1,3,5-8 lalu Enter" autocomplete="off" spellcheck="false" aria-label="Pilih chapter berdasarkan nomor" style="flex:1 1 auto;min-width:0">
@@ -4607,7 +4608,7 @@ async function withInlineRows(fn){
     sel.forEach(function(r){tot+=r.size||0});
     $('adlSum').textContent=act.length?(sel.length+'/'+act.length+(sel.length?' \u00b7 total '+fmtSize(tot):'')):'Tidak ada item';
     $('adlAll').disabled=adl.busy||!act.length;
-    var al=act.filter(function(r){return !r.have});$('adlAll').checked=!!al.length&&al.every(function(r){return r.cb.checked});
+    var al=act.filter(function(r){return !r.have&&(adl.mode!=='edits'||r.isNew)});$('adlAll').checked=!!al.length&&al.every(function(r){return r.cb.checked});
     $('adlGo').disabled=adl.busy||!sel.length;
   }
   /* progres upload: modal boleh ditutup, proses jalan di latar belakang + kapsul melayang */
@@ -4626,7 +4627,42 @@ async function withInlineRows(fn){
   $('upCap').onclick=function(){placeOv($('bkAdL'));show($('bkAdL'),true);upCapSync()};
   function adlClose(){show($('bkAdL'),false);upCapSync()}
   $('adlX').onclick=$('adlNo').onclick=adlClose;
-  $('adlAll').addEventListener('change',function(){var on=this.checked;adl.rows.forEach(function(r){if(!r.dis&&!r.have&&r.show!==false)r.cb.checked=on});adlRefresh();try{SERK.adl.sync()}catch(e){}});
+  /* ---------- Pilih buku pakai range nomor (dipasang di semua daftar pilih buku admin) ---------- */
+  function rngParse(txt){
+    var raw=String(txt||'').toLowerCase().replace(/s\/d|sampai|hingga|to/g,'-').replace(/;/g,',').replace(/[^0-9,\-\u2013\u2014]/g,'').replace(/[\u2013\u2014]/g,'-'),rg=[];
+    raw.split(',').forEach(function(t){
+      var m=/^(\d+)-(\d+)$/.exec(t);
+      if(m){var a=+m[1],b=+m[2];if(a>b){var x=a;a=b;b=x}rg.push([a,b])}else if(/^\d+$/.test(t))rg.push([+t,+t]);
+    });
+    return rg.length?rg:null;
+  }
+  function rngNum(title){var m=String(title||'').match(/\d+(?:[.,]\d+)?/g);return m?parseFloat(m[m.length-1].replace(',','.')):NaN}
+  function rngBar(listId){
+    var list=$(listId);if(!list||list.dataset.rg)return;list.dataset.rg='1';
+    var bar=document.createElement('div');bar.style.cssText='display:flex;gap:6px;align-items:center;margin:0 0 4px';
+    var inp=document.createElement('input');inp.type='text';inp.placeholder='Ketik range, mis. 1-10 atau 1,3,5-8 lalu Enter';inp.autocomplete='off';inp.spellcheck=false;
+    inp.setAttribute('aria-label','Pilih buku berdasarkan nomor');inp.style.cssText='flex:1 1 auto;min-width:0';
+    var btn=document.createElement('button');btn.type='button';btn.className='bk-btn';btn.textContent='Pilih';btn.style.cssText='padding:6px 10px;font-size:12px';
+    var msg=document.createElement('div');msg.className='bk-mu';msg.style.cssText='font-size:11px;margin:0 0 6px;min-height:0';
+    function go(){
+      var rg=rngParse(inp.value);if(!rg){msg.textContent='Format range: 1-10, atau 1,3,5-8.';return}
+      var c=0;
+      Array.prototype.forEach.call(list.querySelectorAll('.ex-row'),function(row){
+        var cb=row.querySelector('input[type=checkbox]');if(!cb||cb.disabled||row.offsetParent===null)return;
+        var t=row.querySelector('.t'),v=rngNum(t?t.textContent:row.textContent),hit=false;
+        if(isFinite(v))rg.forEach(function(q){if(v>=q[0]-1e-9&&v<=q[1]+1e-9)hit=true});
+        if(cb.checked!==hit){cb.checked=hit;cb.dispatchEvent(new Event('change',{bubbles:true}))}
+        if(hit)c++;
+      });
+      msg.textContent=c?(c+' buku dicentang.'):'Tidak ada judul dengan nomor itu di daftar ini.';
+    }
+    inp.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Enter'){e.preventDefault();go()}});
+    inp.addEventListener('keyup',function(e){e.stopPropagation()});
+    btn.onclick=go;bar.appendChild(inp);bar.appendChild(btn);
+    list.parentNode.insertBefore(msg,list);list.parentNode.insertBefore(bar,msg);
+  }
+  ['adlList','adlRlsList','ddList','bdList','exList','mvList','offList','imList','synList'].forEach(rngBar);
+  $('adlAll').addEventListener('change',function(){var on=this.checked,ed=adl.mode==='edits',c=0;adl.rows.forEach(function(r){if(!r.dis&&!r.have&&r.show!==false&&(!ed||r.isNew)){r.cb.checked=on;c++}});if(ed&&on&&!c)toast('Tidak ada editan baru untuk dipilih.');adlRefresh();try{SERK.adl.sync()}catch(e){}});
   /* ---------- Riwayat upload (localStorage + sinkron study_tracker_meta.json) ---------- */
   function upAll(){var o;try{o=JSON.parse(lsGet('bk_up_hist','{}'))}catch(e){o=null}if(!o||typeof o!=='object')o={};if(!o.ed||typeof o.ed!=='object')o.ed={};if(!o.bk||typeof o.bk!=='object')o.bk={};return o}
   function upSave(o){lsSet('bk_up_hist',JSON.stringify(o))}
@@ -4712,6 +4748,18 @@ async function withInlineRows(fn){
     return String((e&&e.shelf)||(f&&f.shelf)||'');
   }
   var SERK={};
+  /* parser range nomor chapter: "1-10", "ch 1-ch 10", "1,3,5-8", "6 s/d 11" */
+  function rangeParse(str){
+    var raw=String(str||'').toLowerCase().replace(/s\/d|sampai|hingga|to/g,'-').replace(/;/g,',').replace(/[^0-9,\-\u2013\u2014]/g,'').replace(/[\u2013\u2014]/g,'-'),rg=[];
+    raw.split(',').forEach(function(t){
+      var m=/^(\d+)-(\d+)$/.exec(t);
+      if(m){var a=+m[1],b=+m[2];if(a>b){var x=a;a=b;b=x}rg.push([a,b])}
+      else if(/^\d+$/.test(t))rg.push([+t,+t]);
+    });
+    return rg;
+  }
+  function rangeNum(title){var m=String(title||'').match(/\d+(?:[.,]\d+)?/g);return m?parseFloat(m[m.length-1].replace(',','.')):NaN}
+  function rangeHit(rg,title){var v=rangeNum(title);if(!isFinite(v))return false;for(var i=0;i<rg.length;i++)if(v>=rg[i][0]-1e-9&&v<=rg[i][1]+1e-9)return true;return false}
   /* konfigurasi tiap modal (dipasang setelah serKit) */
   function serKit(cfg){
     var K={cfg:cfg,sel:null,rows:[],G:{},keys:[]};
@@ -4739,8 +4787,32 @@ async function withInlineRows(fn){
       K.rows.forEach(function(r){var hide=!!v&&r.key!==v;node(r).style.display=hide?'none':'';if(hide)fire(r,false)});
       if(cfg.refresh)cfg.refresh();K.sync();
     };
+    K.title=function(r){return r.title||((node(r).querySelector&&node(r).querySelector('.t'))||node(r)).textContent||''};
+    K.range=function(str,msg){
+      var rg=rangeParse(str);
+      if(!rg.length){msg.textContent='Format range: 1-10, atau 1,3,5-8.';return}
+      var c=0;
+      K.rows.forEach(function(r){
+        if(!shown(r)||r.cb.disabled)return;
+        var hit=rangeHit(rg,K.title(r));fire(r,hit);if(hit)c++;
+      });
+      K.sync();if(cfg.refresh)cfg.refresh();
+      msg.textContent=c?(c+' buku dicentang.'):'Tidak ada judul dengan nomor itu (pada seri yang tampil).';
+    };
     K.build=function(){
       var L=$(cfg.list);if(!L)return;
+      if(!K.rg&&!cfg.noRange&&L.parentNode){
+        var bar=document.createElement('div'),inp=document.createElement('input'),bt=document.createElement('button'),mg=document.createElement('span');
+        bar.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0';
+        inp.type='text';inp.placeholder='Pilih range CH, mis. 1-10 atau 1,3,5-8 lalu Enter';inp.autocomplete='off';inp.spellcheck=false;inp.setAttribute('aria-label','Pilih buku berdasarkan nomor chapter');inp.style.cssText='flex:1 1 180px;min-width:0';
+        bt.type='button';bt.className='bk-btn';bt.textContent='Pilih';bt.style.cssText='padding:6px 12px;font-size:12px';
+        mg.className='bk-mu';mg.style.cssText='font-size:11px;flex:1 1 100%';
+        function go(){K.range(inp.value,mg)}
+        inp.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Enter'){e.preventDefault();go()}});
+        inp.addEventListener('keyup',function(e){e.stopPropagation()});
+        bt.addEventListener('click',function(e){e.preventDefault();go()});
+        bar.appendChild(inp);bar.appendChild(bt);bar.appendChild(mg);L.parentNode.insertBefore(bar,L);K.rg=bar;
+      }
       K.rows=cfg.rows().filter(function(r){return r&&r.cb&&node(r)});
       var G={},keys=[];
       K.rows.forEach(function(r){var g=G[r.key];if(!g){g=G[r.key]={k:r.key,n:r.name,rows:[]};keys.push(r.key)}g.rows.push(r)});
@@ -4776,14 +4848,14 @@ async function withInlineRows(fn){
     };
     return K;
   }
-  SERK.adl=serKit({list:'adlList',sel:'adlSeries',external:true,skip:function(r){return !!r.have},rows:function(){return adl.rows.map(function(r){var i=serInfoBook(r.b);r.key=i.k;r.name=i.n;return r})}});
-  SERK.bd=serKit({list:'bdList',all:'bdAll',refresh:function(){bdRefresh()},rows:function(){return bdRws.map(function(x){var i=serInfoBook(x.b);return {node:x.node,cb:x.cb,key:i.k,name:i.n}})}});
-  SERK.ex=serKit({list:'exList',all:'exAll',refresh:function(){exRefresh()},rows:function(){return exRws.map(function(x){var i=serInfoBook(x.b);return {node:x.node,cb:x.cb,key:i.k,name:i.n}})}});
-  SERK.mv=serKit({list:'mvList',all:'mvAll',refresh:function(){mvRefresh()},rows:function(){return mvRws.map(function(x){var i=serInfoBook(x.b);return {node:x.node,cb:x.cb,key:i.k,name:i.n}})}});
-  SERK.off=serKit({list:'offList',all:'offAll',refresh:function(){offRefresh()},rows:function(){return offRows.map(function(o){var i=serInfoBook(o.b);return {node:o.row,cb:o.cb,key:i.k,name:i.n}})}});
+  SERK.adl=serKit({list:'adlList',sel:'adlSeries',external:true,skip:function(r){return !!r.have||(adl.mode==='edits'&&!r.isNew)},rows:function(){return adl.rows.map(function(r){var i=serInfoBook(r.b);r.key=i.k;r.name=i.n;r.title=r.b.title;return r})}});
+  SERK.bd=serKit({list:'bdList',all:'bdAll',refresh:function(){bdRefresh()},rows:function(){return bdRws.map(function(x){var i=serInfoBook(x.b);return {node:x.node,cb:x.cb,title:x.b.title,key:i.k,name:i.n}})}});
+  SERK.ex=serKit({list:'exList',all:'exAll',refresh:function(){exRefresh()},rows:function(){return exRws.map(function(x){var i=serInfoBook(x.b);return {node:x.node,cb:x.cb,title:x.b.title,key:i.k,name:i.n}})}});
+  SERK.mv=serKit({list:'mvList',all:'mvAll',refresh:function(){mvRefresh()},rows:function(){return mvRws.map(function(x){var i=serInfoBook(x.b);return {node:x.node,cb:x.cb,title:x.b.title,key:i.k,name:i.n}})}});
+  SERK.off=serKit({list:'offList',all:'offAll',refresh:function(){offRefresh()},rows:function(){return offRows.map(function(o){var i=serInfoBook(o.b);return {node:o.row,cb:o.cb,title:o.b.title,key:i.k,name:i.n}})}});
   SERK.syn=serKit({list:'synList',all:'synAll',refresh:function(){synRefresh()},rows:function(){return synRows.map(function(it){var i=serInfoShelf(synShelfOf(it));return {node:it.row,cb:it.cb,key:i.k,name:i.n}})}});
   SERK.dd=serKit({list:'ddList',sel:'ddSer',external:true,reset:true,rows:function(){return dd.rows.map(function(r){return {node:r.row,cb:r.cb,key:r.serK,name:r.serN}})}});
-  SERK.agp=serKit({list:'agpList',sel:'agpSer',external:true,reset:true,rows:function(){return agpRows.map(function(r){return {node:r.wrap,cb:r.cb,key:r.sk,name:r.sl}})}});
+  SERK.agp=serKit({list:'agpList',sel:'agpSer',external:true,reset:true,noRange:true,rows:function(){return agpRows.map(function(r){return {node:r.wrap,cb:r.cb,key:r.sk,name:r.sl}})}});
   function adlFill(rows){
     adl.rows=rows;var box=$('adlList');box.innerHTML='';
     rows.forEach(function(it){
@@ -4792,6 +4864,7 @@ async function withInlineRows(fn){
       d.className='s2';d.textContent=it.detail;sz.className='s';sz.textContent=it.size?fmtSize(it.size):'–';
       row.appendChild(cb);row.appendChild(t);
       if(it.hist){var bd=document.createElement('span');bd.className='bdg';bd.textContent='Update';row.appendChild(bd)}
+      if(adl.mode==='edits'&&it.isNew){var nb=document.createElement('span');nb.className='bdg';nb.textContent='Editan baru';nb.style.cssText='background:#e0a030;color:#2a1608';row.appendChild(nb)}
       row.appendChild(d);row.appendChild(sz);
       if(it.hist){var ui=document.createElement('span');ui.className='upi';ui.textContent=upLine(it.hist);row.appendChild(ui)}
       box.appendChild(row);
@@ -4814,7 +4887,7 @@ async function withInlineRows(fn){
     var v=$('adlSeries').value;
     adl.rows.forEach(function(r){
       var ok=!v||r.root===v;r.show=ok;r.row.style.display=ok?'':'none';
-      if(!ok)r.cb.checked=false;else if(auto&&v&&!r.dis&&!r.have)r.cb.checked=true;
+      if(!ok)r.cb.checked=false;else if(auto&&v&&!r.dis&&!r.have&&(adl.mode!=='edits'||r.isNew))r.cb.checked=true;
     });
     $('adlShWrap').hidden=adl.mode!=='books'||!!v;
     try{SERK.adl.sync()}catch(e){}
@@ -4822,8 +4895,13 @@ async function withInlineRows(fn){
   }
   $('adlSeries').addEventListener('change',function(){adlFilter(true)});
   /* Editan fisik & isi buku. TIDAK termasuk: progres baca, halaman terakhir, bookmark, nota/invoice (tetap lokal saja). */
+  async function edMetaSig(b){
+    var cs='';
+    for(var j=0;j<SLOTS.length;j++){var k=SLOTS[j];if(b[k].img){var v=await idbGet(b.id+':'+k).catch(function(){return null});cs+=k+':'+(v?(v.size||String(v).length):0)+';'}}
+    return String(hash(JSON.stringify(admEditMeta(b,0))))+'_'+cs;
+  }
   async function admRowsEdits(){
-    var out=[];
+    var out=[],MP=pgMarkGet();
     for(var i=0;i<books.length;i++){
       var b=books[i];if(b.isSecret)continue;
       var parts=[],sz=0,cc=0;
@@ -4841,7 +4919,10 @@ async function withInlineRows(fn){
       if(!parts.length&&!h)continue;
       parts.push('Posisi rak #'+(i+1));
       sz+=JSON.stringify(pgPayload(p,pc)).length+JSON.stringify(admEditMeta(b,i+1)).length;
-      out.push({b:b,pos:i+1,size:sz,detail:parts.join(' · '),hist:h,canDel:!!h});
+      var ms=await edMetaSig(b),sg=lsGet('bk_edsig_'+b.id,''),mk=MP[b.id];
+      var isNew=!h||!mk||mk.h!==pgHash(p,pc)||lsGet('bk_tcd_'+b.id,'')==='1'||(!!sg&&sg!==ms);
+      if(!sg&&!isNew)lsSet('bk_edsig_'+b.id,ms);
+      out.push({b:b,pos:i+1,size:sz,detail:parts.join(' · '),hist:h,canDel:!!h,isNew:isNew});
     }
     return out;
   }
@@ -4862,7 +4943,8 @@ async function withInlineRows(fn){
   async function adlReload(){
     var rows=adl.mode==='edits'?await admRowsEdits():await admRowsBooks();
     adlFill(rows);
-    $('adlMsg').textContent=rows.length?'':(adl.mode==='edits'?'Tidak ada buku dengan editan lokal.':'Tidak ada buku lokal dengan file di perangkat ini.');
+    var nNew=rows.filter(function(r){return r.isNew}).length;
+    $('adlMsg').textContent=rows.length?(adl.mode==='edits'?(nNew?(nNew+' buku punya editan baru (ditandai Editan baru). Tombol Pilih Semua hanya mencentang yang baru.'):'Tidak ada editan baru sejak upload terakhir.'):''):(adl.mode==='edits'?'Tidak ada buku dengan editan lokal.':'Tidak ada buku lokal dengan file di perangkat ini.');
     adlRefresh();
   }
   async function adlOpen(mode){
@@ -4934,7 +5016,7 @@ async function withInlineRows(fn){
         var j1=await admPost({action:'uploadEdits',releaseAt:0,items:[item]});
         if(lb){
           var r1=j1&&j1.results&&j1.results[0],pv=upAll().ed[key],n1=(r1&&r1.n)||((pv&&pv.n)||0)+1,at1=(r1&&r1.at)||new Date().toISOString();
-          upSet('ed',key,n1,at1);var sm0=synMarks();sm0[lb.id]=Date.parse(at1)||Date.now();synMarkSet(sm0);
+          upSet('ed',key,n1,at1);lsSet('bk_edsig_'+lb.id,await edMetaSig(lb));var sm0=synMarks();sm0[lb.id]=Date.parse(at1)||Date.now();synMarkSet(sm0);
           var mp=pgMarkGet();mp[lb.id]={v:n1+'|'+at1,h:pgHash(pr,pc)};pgMarkSet(mp);
         }
         done++;
@@ -5039,6 +5121,7 @@ async function withInlineRows(fn){
   function agpUpd(){
     var v=agpVis(),c=agpSel().length;
     $('agpBulk').disabled=!c;$('agpBulk').textContent='Cover / Spine Massal'+(c?' ('+c+')':'');
+    $('agpEdit').disabled=c!==1;
     $('agpAll').textContent=(v.length&&c===v.length)?'☐ Batalkan Semua':'☑ Pilih Semua';$('agpAll').disabled=!v.length;
   }
   function agpFilterBuild(){SERK.agp.build()}
@@ -5139,6 +5222,7 @@ async function withInlineRows(fn){
   $('agpOrnK').onclick=function(){if(agpT){agpT.orn=null;agpOrnUi()}};
   $('agpOrn1').onclick=function(){if(agpT){agpT.orn=true;agpOrnUi()}};
   $('agpOrn0').onclick=function(){if(agpT){agpT.orn=false;agpOrnUi()}};
+  $('agpEdit').onclick=function(){var sl=agpSel();if(sl.length!==1){toast('Pilih tepat 1 buku untuk diedit isinya.');return}agOpen(sl[0].b)};
   $('agpBulk').onclick=function(){
     if(!agpSel().length)return;
     agpT={front:{img:null,link:'',ar:1,cx:.5,cy:.5,zm:1,fc:'',col:null,tc:null},spine:{img:null,link:'',ar:1,cx:.5,cy:.5,zm:1,fc:'',col:null,tc:null},back:{img:null,link:'',ar:1,cx:.5,cy:.5,zm:1,fc:'',col:null,tc:null},orn:null,pv:{}};
@@ -5693,7 +5777,7 @@ async function withInlineRows(fn){
           upStep(.1);var pkg=await pgPack(pgPayload(pr,pc));upStep(.15);var j1=await upWait(admPost({action:'uploadEdits',releaseAt:relAt||0,items:[{key:key,meta:admEditMeta(b,it.pos),covers:covers,pages:pkg.pages,insImgs:pkg.imgs,releaseAt:relAt||0}]}),.15,.8,3000,upStep);
           if(relAt)relRemember(relAt,evSeriesOf(b));
           var r1=j1.results&&j1.results[0],pv=upAll().ed[key],n1=(r1&&r1.n)||((pv&&pv.n)||0)+1,at1=(r1&&r1.at)||new Date().toISOString();
-          upSet('ed',key,n1,at1);lsSet('bk_tcd_'+b.id,'0');var sm0=synMarks();sm0[b.id]=Date.parse(at1)||Date.now();synMarkSet(sm0);
+          upSet('ed',key,n1,at1);lsSet('bk_tcd_'+b.id,'0');lsSet('bk_edsig_'+b.id,await edMetaSig(b));var sm0=synMarks();sm0[b.id]=Date.parse(at1)||Date.now();synMarkSet(sm0);
           var mp=pgMarkGet();mp[b.id]={v:n1+'|'+at1,h:pgHash(pr,pc)};pgMarkSet(mp);
         }else{
           var f=await idbGet(b.id+':file');
