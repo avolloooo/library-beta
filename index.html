@@ -5822,6 +5822,7 @@ async function withInlineRows(fn){
         }
       }
       if(e.lock)x.lock=e.lock;
+      if(typeof e.orn==='boolean')x.orn=e.orn;
       if(typeof e.shelf==='string'&&e.shelf)x.shelf=e.shelf.slice(0,60);
       /* progres baca, halaman terakhir, bookmark, nota: murni lokal, TIDAK pernah ditimpa dari Drive */
       var nb=norm(x);await writeLocal(nb);arr[i]=nb;mk[nb.id]=sigOf(nb);n++;ms[nb.id]=eAt(e)||Date.now();
